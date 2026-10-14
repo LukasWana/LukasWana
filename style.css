@@ -8,7 +8,6 @@
     --motiv-vzor: none;
     --opar-sila: 1;
     --bokeh-sila: 1;
-    --znacky: 0%;
     --akcent: var(--volba-akcent, var(--motiv-akcent));
     --akcent-2: var(--volba-akcent-2, var(--motiv-akcent-2));
     --akcent-3: var(--volba-akcent-3, var(--motiv-akcent-3));
@@ -38,7 +37,8 @@
     --motiv-akcent: 26, 26, 26;
     --motiv-akcent-2: 26, 26, 26;
     --motiv-akcent-3: 26, 26, 26;
-    /* Barva koleček ikon dole pro plochy „jako ikony“: var() v custom property se spočte už tady na :root
+    /* Barva koleček ikon dole pro plochy „jako ikony“ (od 2026-10-14 mají ikony přechod akcentů, inkoust jen
+       v černobílém Inkoustu — jinde je tohle barva ikon před Taskem 3): var() v custom property se spočte už tady na :root
        z vítězného --inkoust (i tmavého a ostatních motivů), takže ji nezmění případné přepnutí --inkoust uvnitř
        karty (tak to dělal tmavý Inkoust do 11. 10. v noci; teď karty --inkoust nepřepínají). */
     --ikony: var(--inkoust);
@@ -60,7 +60,7 @@
 }
 
 /* Výchozí Inkoust bez zvolené Základní barvy je černobílý v obou režimech (pokyn uživatele 2026-10-11, plán
-   skiny-zuzeni Task 6): bez oparu a bokehu, grafy v inkoustu. Platí i bez JS (html bez data-skin). Specificita
+   skiny-zuzeni Task 6): bez oparu a bokehu, grafy a ikony v inkoustu. Platí i bez JS (html bez data-skin). Specificita
    (0,4,0) přebije tmavý Inkoust ve skiny.css i barevné sloupce karet. Selektor je bez čárky kvůli funkci testů pravidla(). */
 :root:not([data-skin]:not([data-skin="inkoust"])):not([data-akcent]) {
     --opar-sila: 0;
@@ -69,6 +69,10 @@
 
 :root:not([data-skin]:not([data-skin="inkoust"])):not([data-akcent]) .projekty-graf {
     color: var(--inkoust);
+}
+
+:root:not([data-skin]:not([data-skin="inkoust"])):not([data-akcent]) .social-icon {
+    --ikona-barva: var(--inkoust);
 }
 
 * {
@@ -793,28 +797,38 @@ body {
     transition: transform 0.3s ease;
 }
 
-/* Barva ikony: inkoust, v barevných motivech barva značky (--znacky 0 % / 100 %).
+/* Barva ikony: přechod akcentů motivu zleva doprava jako ensō (pokyn 2026-10-11), ve výchozím černobílém Inkoustu
+   inkoust. Plné barvy po krocích akcent → akcent-2 → akcent-3 (varianta A z náhledu 11. 10., původně jen Veselé).
    Ikona = maska ze dvou vrstev téhož SVG: tvar (alpha) minus bílý symbol uvnitř kolečka (luminance).
    Symbol je tak průhledný a prosvítá jím pozadí skinu. */
 .social-icon i {
     display: block;
     width: 100%;
     height: 100%;
-    background-color: color-mix(in srgb, var(--znacka, var(--inkoust)) var(--znacky), var(--inkoust));
+    background-color: var(--ikona-barva, var(--inkoust));
     -webkit-mask: var(--ikona) center / contain no-repeat, var(--ikona) center / contain no-repeat luminance;
     -webkit-mask-composite: source-out;
             mask: var(--ikona) center / contain no-repeat alpha, var(--ikona) center / contain no-repeat luminance;
             mask-composite: subtract;
 }
 
-.ikona-bandcamp { --ikona: url('img/social/bandcamp.svg'); --znacka: #1da0c3; }
-.ikona-behance { --ikona: url('img/social/behance.svg'); --znacka: #1769ff; }
-.ikona-linkedin { --ikona: url('img/social/linkedin.svg'); --znacka: #0a66c2; }
-.ikona-facebook { --ikona: url('img/social/facebook.svg'); --znacka: #1877f2; }
-.ikona-youtube { --ikona: url('img/social/youtube.svg'); --znacka: #ff0033; }
-.ikona-soundcloud { --ikona: url('img/social/soundcloud.svg'); --znacka: #ff5500; }
-.ikona-github { --ikona: url('img/social/github.svg'); --znacka: var(--inkoust); }
-.ikona-instagram { --ikona: url('img/social/instagram.svg'); --znacka: #e1306c; }
+.social-icon:nth-child(1) { --ikona-barva: rgb(var(--akcent)); }
+.social-icon:nth-child(2) { --ikona-barva: color-mix(in oklab, rgb(var(--akcent-2)) 29%, rgb(var(--akcent))); }
+.social-icon:nth-child(3) { --ikona-barva: color-mix(in oklab, rgb(var(--akcent-2)) 57%, rgb(var(--akcent))); }
+.social-icon:nth-child(4) { --ikona-barva: color-mix(in oklab, rgb(var(--akcent-2)) 86%, rgb(var(--akcent))); }
+.social-icon:nth-child(5) { --ikona-barva: color-mix(in oklab, rgb(var(--akcent-3)) 14%, rgb(var(--akcent-2))); }
+.social-icon:nth-child(6) { --ikona-barva: color-mix(in oklab, rgb(var(--akcent-3)) 43%, rgb(var(--akcent-2))); }
+.social-icon:nth-child(7) { --ikona-barva: color-mix(in oklab, rgb(var(--akcent-3)) 71%, rgb(var(--akcent-2))); }
+.social-icon:nth-child(8) { --ikona-barva: rgb(var(--akcent-3)); }
+
+.ikona-bandcamp { --ikona: url('img/social/bandcamp.svg'); }
+.ikona-behance { --ikona: url('img/social/behance.svg'); }
+.ikona-linkedin { --ikona: url('img/social/linkedin.svg'); }
+.ikona-facebook { --ikona: url('img/social/facebook.svg'); }
+.ikona-youtube { --ikona: url('img/social/youtube.svg'); }
+.ikona-soundcloud { --ikona: url('img/social/soundcloud.svg'); }
+.ikona-github { --ikona: url('img/social/github.svg'); }
+.ikona-instagram { --ikona: url('img/social/instagram.svg'); }
 
 .social-icon:hover {
     transform: scale(1.15);

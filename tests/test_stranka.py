@@ -278,7 +278,7 @@ class TestInkoust(unittest.TestCase):
             self.assertNotIn('"#000"', text(cesta))
 
     def test_ikony_paticky_jako_maska(self):
-        # Skiny 2026-10-11: ikona = maska „tvar minus bílý symbol (luminance)“, barvu dává --inkoust nebo barva značky.
+        # Skiny 2026-10-11: ikona = maska „tvar minus bílý symbol (luminance)“, barvu dává --ikona-barva (přechod akcentů) nebo --inkoust.
         # Tahy proto musí být čistě černé: jas #1a1a1a (~10 %) by maska odečetla a inkoust by vyšel světlejší
         # (změřeno: rgb(49,49,49) místo (26,26,26)).
         ikony = sorted((KOREN / "img" / "social").glob("*.svg"))
@@ -313,6 +313,37 @@ class TestInkoust(unittest.TestCase):
         self.assertIn("color: var(--inkoust);", pravidla(css, self.CB + " .projekty-graf")[0])
 
 
+class TestBarvyZAkcentu(unittest.TestCase):
+    """Zúžení skinů 2026-10-11 (docs/plans/2026-10-11-skiny-zuzeni.md): opar, karty projektů a ikony patičky
+    berou barvu z akcentu motivu nebo zvolené Základní barvy. Výchozí Inkoust bez zvolené barvy je černobílý."""
+
+    # Inkoust nebo stránka bez JS (html bez data-skin) a k tomu bez zvolené Základní barvy. Bez čárky, protože
+    # pomocná funkce pravidla() dělí seznam selektorů podle čárek.
+    CB = ':root:not([data-skin]:not([data-skin="inkoust"])):not([data-akcent])'
+
+    def test_ikony_v_prechodu_akcentu(self):
+        # pokyn uživatele 2026-10-11 „motiv mění i ikony sociálních sítí“: zleva doprava jako ensō, ne barvy značek.
+        # Kroky přechodu podle Veselého (varianta A z náhledu 11. 10.), od 2026-10-14 jedno pravidlo pro všechny motivy.
+        css, skiny = text("style.css"), text("skiny.css")
+        self.assertNotIn("--znack", css + skiny)
+        self.assertNotIn(".social-icon", skiny)
+        self.assertIn("background-color: var(--ikona-barva, var(--inkoust));", pravidla(css, ".social-icon i")[0])
+        for n in range(1, 9):
+            tela = pravidla(css, ".social-icon:nth-child(%d)" % n)
+            self.assertEqual(len(tela), 1, n)
+            self.assertIn("--ikona-barva:", tela[0], n)
+            self.assertIn("var(--akcent", tela[0], n)
+        self.assertIn("--ikona-barva: rgb(var(--akcent));", pravidla(css, ".social-icon:nth-child(1)")[0])
+        self.assertIn("--ikona-barva: rgb(var(--akcent-3));", pravidla(css, ".social-icon:nth-child(8)")[0])
+
+    def test_vychozi_inkoust_ikony_v_inkoustu(self):
+        # pokyn uživatele 2026-10-11 „defaultní motiv bude černobílý“; barvu dostane Inkoust až se Základní barvou
+        css = text("style.css")
+        tela = pravidla(css, self.CB + " .social-icon")
+        self.assertEqual(len(tela), 1)
+        self.assertIn("--ikona-barva: var(--inkoust);", tela[0])
+
+
 class TestStarsiInverzne(unittest.TestCase):
     """Pokyn uživatele 2026-10-11: karty starších projektů inverzně (negativ) — plocha v barvě koleček ikon dole,
     světlý text. Krátký pokus o průhledné karty téhož dne uživatel vrátil („mělo to zůstat negativní“)."""
@@ -325,7 +356,7 @@ class TestStarsiInverzne(unittest.TestCase):
         # --ikony = --inkoust spočtený na :root (kolečka ikon); případné přepnutí --inkoust v kartě plochu nezmění
         self.assertIn("background-color: var(--ikony);", tela[0])
         self.assertTrue(any("--ikony: var(--inkoust);" in t for t in pravidla(css, ":root")))
-        self.assertIn("var(--inkoust)) var(--znacky), var(--inkoust));", pravidla(css, ".social-icon i")[0])
+        self.assertIn("background-color: var(--ikona-barva, var(--inkoust));", pravidla(css, ".social-icon i")[0])
         self.assertIn("color: var(--inv-text);", tela[0])
         hover = pravidla(css, ".projekty-archiv .projekty-karta:hover")
         self.assertEqual(len(hover), 1)
@@ -371,8 +402,7 @@ class TestInkoustKartyInverzne(unittest.TestCase):
         self.assertIn("--plocha: #201f1d;", pravidla(skiny, self.TMAVY)[0])
         self.assertNotIn('[data-skin="inkoust"][data-rezim="svetly"][data-akcent] .', skiny)
         s = '[data-skin="inkoust"][data-akcent]'
-        for n in range(1, 9):
-            self.assertEqual(len(pravidla(skiny, s + " .social-icon:nth-child(%d) i" % n)), 1, n)
+        # ikony v přechodu akcentů: od 2026-10-14 obecně ve style.css (TestBarvyZAkcentu)
         self.assertEqual(len(pravidla(skiny, s + " .projekty-archiv .projekty-karta")), 1)
         self.assertEqual(len(pravidla(skiny, s + " .projekty-archiv .projekty-karta:hover")), 1)
 
@@ -383,14 +413,7 @@ class TestVeseleBarevne(unittest.TestCase):
 
     V = '[data-skin="teple"] '
 
-    def test_ikony_po_krocich_prechodu(self):
-        css = text("skiny.css")
-        for n in range(1, 9):
-            tela = pravidla(css, self.V + ".social-icon:nth-child(%d) i" % n)
-            self.assertEqual(len(tela), 1, n)
-            self.assertIn("var(--akcent", tela[0], n)
-        self.assertIn("background-color: rgb(var(--akcent));", pravidla(css, self.V + ".social-icon:nth-child(1) i")[0])
-        self.assertIn("background-color: rgb(var(--akcent-3));", pravidla(css, self.V + ".social-icon:nth-child(8) i")[0])
+    # Ikony po krocích přechodu: od 2026-10-14 pro všechny motivy, test v TestBarvyZAkcentu.
 
     def test_starsi_projekty_jeden_prechod_shora_dolu(self):
         """Druhý pokyn téhož dne: místo tří barev po sloupcích jeden přechod shora dolů přes všechny karty;

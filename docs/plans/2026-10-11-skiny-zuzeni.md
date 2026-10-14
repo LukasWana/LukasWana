@@ -32,6 +32,8 @@ výchozí stav zajistí jedno pravidlo s vysokou specificitou. `skin.js` drží 
 **Podklady:** revize a rozhodnutí uživatele jsou v `docs/plans/2026-10-11-skiny-design.md`, sekce „Revize proti
 zásadám projektu“ (10 nálezů + odstavec „Náhled“). Tam je i důvod každé volby.
 
+**2026-10-14: Task 3 + pravidlo ikon z Tasku 6** (jeden commit, lokálně, NEPUSHNUTO). Odchylky od textu tasku: kroky přechodu nejsou srgb 100/71/43/14 z tasku, ale oklab ze schváleného Veselého (b4f8afe, varianta A z náhledu) — `.social-icon:nth-child(n) { --ikona-barva: … }` ve style.css platí pro všechny motivy a pravidla ikon `[data-skin="teple"]` a `[data-skin="inkoust"][data-akcent]` ze skiny.css zmizela (tím je vyřešen „dopad na Task 3“ z předávky: nic se nepřebíjí, Veselé a Inkoust se Základní barvou kreslí stejně). `TestBarvyBanneru` NEsmazána (hlídá opar a karty, které mění až Tasky 4–5; smazat tam), ikonový test Veselého přesunut do `TestBarvyZAkcentu`. Testy 89 Python + 19 JS. Snímky před/po (headless Chrome 1300 px, 8 variant): Inkoust světlý/tmavý, Inkoust+modrá, Veselé = pixelově shodné na celé stránce; Voda a Příroda (oba režimy) se liší jen v pásu x 355–947 = obě řady ikon. Otevřené: Starší projekty mají ve Vodě a Přírodě dál plochu `--ikony` = inkoust, takže už nejsou „v barvě ikon“ (ve Veselém mají přechod) — sladit v Tasku 5, nebo nechat, rozhodne uživatel.
+
 ---
 
 ## Rozhodnutí uživatele (11. 10.), která plán provádí
@@ -210,7 +212,7 @@ Expected: FAIL `test_bez_osirelych_pravidel` (CSS má indigo, kyberpunk, …), `
 
 ---
 
-### Task 3: Ikony patičky v přechodu akcentů (`style.css`)
+### Task 3: Ikony patičky v přechodu akcentů (`style.css`) — ✅ 14. 10. (i s pravidlem ikon z Tasku 6), lokálně, nepushnuto
 
 **Files:** Modify `style.css` (sekce „Barva ikony“, řádky `.ikona-*`, `--znacky` v obecném pravidle). Test
 `tests/test_stranka.py`.
