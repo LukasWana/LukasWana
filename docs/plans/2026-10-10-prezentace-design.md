@@ -54,6 +54,9 @@ k meditačním aplikacím v projektech.
 - Tah se kreslí ručně jako cesta (obrys z Bézierových křivek), **ne filtrem** `feTurbulence`/`feDisplacementMap`.
 - Text uvnitř nebo vedle kruhu, čistě vysázený: **Deep work creator**, pod ním ~~„introvertní
   technicko-kreativní tvůrce“~~ „multimédia · rychlé prototypy · technická řešení“ (změněno 11. 10. na pokyn uživatele).
+  *11. 12. sladěno s CV vývojáře (uživatel: „slaď to“): „Frontend / full-stack vývojář“, „zázemí v UI designu ·
+  Praha · hybridně“; motto „Od návrhu rozhraní přes testy po nasazení.“; z `stary-obsah` smazány prodejní sekce
+  a sloupec Hodnoty & Pracovní styl.*
 - `W-ilustration-banner.png` (třpytivá fotka) se přestane používat. Soubor zůstává v repu, dokud uživatel
   neřekne jinak (smazání je mimo zadání). *Smazán na pokyn uživatele 10. 10. (viz Stav plánu).*
 - Mobil: kruh se zmenší a text jde pod něj, kdyby se dovnitř nevešel.

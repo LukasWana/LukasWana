@@ -166,8 +166,8 @@ class TestBanner(unittest.TestCase):
         # ensō je maska (barvu dává skin), ne <img> (docs/plans/2026-10-11-skiny-design.md)
         self.assertIn('<div class="enso" aria-hidden="true"></div>', banner)
         self.assertIn("mask: url('img/enso.svg')", pravidla(self.css, ".enso")[0])
-        self.assertIn("<h2>Deep work creator</h2>", banner)
-        self.assertIn("<p>multimédia · rychlé prototypy · technická řešení</p>", banner)
+        self.assertIn("<h2>Frontend / full-stack vývojář</h2>", banner)
+        self.assertIn("<p>zázemí v UI designu · Praha · hybridně</p>", banner)
         self.assertNotIn("introvertní", banner)
 
 
@@ -448,7 +448,7 @@ class TestVelkyMonitor(unittest.TestCase):
 class TestPaticka(unittest.TestCase):
     def test_veta_misto_banneru(self):
         html = text("index.html")
-        self.assertIn('<p class="motto">Kvalitní práce v klidu — bez tlaku, bez stresu, bez přetvářky.</p>', html)
+        self.assertIn('<p class="motto">Od návrhu rozhraní přes testy po nasazení.</p>', html)
         self.assertNotIn("KVALITNÍ PRÁCE V KLIDU", html)
 
     def test_trpytiva_fotka_pryc(self):
