@@ -160,3 +160,4 @@ Náročnost ~100–150 dotazů za běh (limit 5 000/h).
   na e-jidelnicek.cz, odkazy App Store, Google Play a Nápověda (doc.e-jidelnicek.cz). Všechny čtyři adresy
   vrátily 10. 10. HTTP 200. Starších projektů je tím 15 místo 17.
 - **Skryto na přání uživatele:** `Dychani` a `emailrator-info` (v `skryt`, tedy ani v archivu).
+- **11. 12.:** kvůli hledání práce skryta repa, jejichž jméno prozrazuje klienta; jména jsou jen v `~/.config/lukaswana-web/skryt.txt` na serveru (repo je veřejné).
