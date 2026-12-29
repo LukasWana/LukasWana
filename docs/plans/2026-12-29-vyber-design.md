@@ -58,12 +58,15 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 - Výchozí skin: volba v editoru → `data-vychozi-skin` na `<html>` v index.html; kdo si skin vybral sám, má svůj.
 - `pytest -q tests` 105 passed, `node --test tests/*.js` 20 pass.
 
+- „NEULOŽENO: Failed to fetch“ (29. 12. večer): editor neběžel, session ho při úklidu ukončila, zatímco měl uživatel
+  stránku otevřenou. Editor pro uživatele spouštět odpojeně (`Start-Process`) a neukončovat ho bez jeho pokynu.
+
 ## Předávka
 
 ```
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav, Doplněno).
 
-1. Editor: python tools/vyber.py. Zjistit, jestli „Uložit na web“ prošlo celé (web lukaswana.kolodej.date).
+1. Editor: python tools/vyber.py (běží-li na 30020, neukončovat). Zjistit, jestli „Uložit na web“ prošlo celé (web lukaswana.kolodej.date).
    Lokální commity odejdou prvním kliknutím (git status -sb); jiný push jen po schválení.
 2. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 ```
