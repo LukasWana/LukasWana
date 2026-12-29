@@ -61,12 +61,16 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 - „NEULOŽENO: Failed to fetch“ (29. 12. večer): editor neběžel, session ho při úklidu ukončila, zatímco měl uživatel
   stránku otevřenou. Editor pro uživatele spouštět odpojeně (`Start-Process`) a neukončovat ho bez jeho pokynu.
 
+- První skutečné uložení z tlačítka (29. 12., commit adf61dd) prošlo: Action i přepočet na serveru (20:37:41 až 20:44:18).
+  Přepočet trvá přes 6 minut, editor ho proto jen spouští na pozadí (`nohup flock`, zámek jako cron).
+- Editor má nadpis „Editor Lukáš Wana“.
+
 ## Předávka
 
 ```
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav, Doplněno).
 
-1. Editor: tools/editor.cmd (zástupce „Editor webu“ na ploše ROG); běží-li na 30020, neukončovat. Zjistit, jestli „Uložit na web“ prošlo celé (web lukaswana.kolodej.date).
-   Lokální commity odejdou prvním kliknutím (git status -sb); jiný push jen po schválení.
+1. Editor: tools/editor.cmd (zástupce „Editor webu“ na ploše ROG); běží-li na 30020, neukončovat.
+   Uložení ověřeno celé. Nepushnuté commity (git status -sb) odejdou dalším uložením; jiný push jen po schválení.
 2. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 ```

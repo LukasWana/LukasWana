@@ -154,10 +154,11 @@ def pockat_na_nasazeni(koren):
 
 
 def pregenerovat():
-    """Hned spustí na serveru totéž, co jinak běží cronem jednou za hodinu."""
+    """Hned spustí na serveru totéž, co jinak běží cronem jednou za hodinu, a nečeká na konec (přes 6 minut)."""
     beh = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "asus-server",
-                          "sh lukaswana-web/zdroj/tools/sync.sh"],
-                         capture_output=True, encoding="utf-8", errors="replace", timeout=400)
+                          "nohup flock /tmp/lukaswana-web.lock sh lukaswana-web/zdroj/tools/sync.sh"
+                          " >/dev/null 2>&1 </dev/null &"],
+                         capture_output=True, encoding="utf-8", errors="replace", timeout=60)
     if beh.returncode:
         raise RuntimeError(beh.stderr.strip()[-300:] or "server hlásí chybu (kód %d)" % beh.returncode)
 

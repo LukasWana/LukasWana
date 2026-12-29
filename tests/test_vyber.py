@@ -116,6 +116,9 @@ class Pregenerovani(unittest.TestCase):
         prikaz = beh.call_args[0][0]
         self.assertEqual((prikaz[0], prikaz[-2]), ("ssh", "asus-server"))
         self.assertIn("tools/sync.sh", prikaz[-1])
+        # trvá přes 6 minut: nečekat na něj, jinak prohlížeč ohlásí „Failed to fetch“
+        self.assertTrue(prikaz[-1].startswith("nohup flock /tmp/lukaswana-web.lock "))
+        self.assertTrue(prikaz[-1].endswith(">/dev/null 2>&1 </dev/null &"))
 
     def test_chyba_serveru_se_ohlasi(self):
         with mock.patch.object(v.subprocess, "run", return_value=mock.Mock(returncode=1, stderr="")):

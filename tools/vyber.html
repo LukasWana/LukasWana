@@ -1,4 +1,5 @@
 <style>
+.e-nadpis{margin:24px 0 16px;text-align:center;font:700 30px system-ui,sans-serif}
 .e-lista{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;gap:20px;align-items:center;padding:12px;background:#1b1b1b;color:#fff;font:15px system-ui,sans-serif}
 .e-lista select{font:15px system-ui,sans-serif;border-radius:8px;padding:7px;margin-left:6px;background:#fff;color:#111}
 .e-lista button,dialog button{font:15px system-ui,sans-serif;cursor:pointer;border-radius:8px;border:1px solid #999;background:#fff;color:#111;padding:8px 18px}
@@ -39,6 +40,8 @@ dialog label{display:block;margin:10px 0 4px}
 <script>
 (function () {
   var DATA = __DATA__, W = module.exports, dnes = new Date();
+  document.title = 'Editor Lukáš Wana';
+  var nadpis = document.createElement('h1'); nadpis.className = 'e-nadpis'; nadpis.textContent = document.title; document.body.prepend(nadpis);
   DATA.repa.sort(function (a, b) { return a.nazev.localeCompare(b.nazev, 'cs', {sensitivity: 'base'}); });
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, trida, text) { var e = document.createElement(tag); if (trida) e.className = trida; if (text) e.textContent = text; return e; }
@@ -157,8 +160,8 @@ dialog label{display:block;margin:10px 0 4px}
       .then(function (r) { return r.json().then(function (o) { if (!r.ok) throw new Error(o.chyba || r.status); return o; }); })
       .then(function (o) {
         if (o.neodeslano) hlaska('Uloženo v počítači, ale NEODESLÁNO na web: ' + o.neodeslano, false);
-        else if (o.nevygenerovano) hlaska('Odesláno, ale server data nepřegeneroval: ' + o.nevygenerovano + ' (zkusí to sám do hodiny).', false);
-        else hlaska('✓ Hotovo. Na lukaswana.kolodej.date je to vidět hned (obnov stránku).', true);
+        else if (o.nevygenerovano) hlaska('Odesláno, ale přepočet na serveru se nespustil: ' + o.nevygenerovano + ' (zkusí to sám do hodiny).', false);
+        else hlaska('✓ Uloženo. Na lukaswana.kolodej.date se karty přepočítají asi do 7 minut.', true);
       })
       .catch(function (e) { hlaska('NEULOŽENO: ' + e.message, false); })
       .then(function () { b.disabled = false; b.textContent = 'Uložit na web'; });
