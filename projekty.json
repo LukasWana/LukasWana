@@ -237,7 +237,8 @@
    "popis": "Lokalni modely v 6GB VRAM vytvori scenar na zavolene tema. Navrhnou scenar. Zvoli vhodne voiceovery. Vysledek je video.",
    "repa": [
     "WanGP_SD_wholepipeline"
-   ]
+   ],
+   "barva": "tyrkys"
   }
  ]
 }
