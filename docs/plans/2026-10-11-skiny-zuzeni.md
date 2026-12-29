@@ -277,7 +277,7 @@ náhodou — akcent Inkoustu je inkoust. Výslovné pravidlo přidá Task 6.)
 
 ---
 
-### Task 4: Opar z akcentů (`style.css`, `.enso-banner::before`)
+### Task 4: Opar z akcentů (`style.css`, `.enso-banner::before`) — ✅ 29. 12. `2c13e27`
 
 **Step 1: Test (červený)** do `TestBarvyZAkcentu`:
 
@@ -325,7 +325,7 @@ v akcentech motivu nebo zvolené Základní barvy (zúžení skinů 2026-10-11).
 
 ---
 
-### Task 5: Barvy projektů z akcentu (`style.css`)
+### Task 5: Barvy projektů z akcentu (`style.css`) — ✅ 29. 12. `2c13e27` (`var(--posun, 0)`, `TestBarvyBanneru` smazána)
 
 **Step 1: Testy (červené)** do `TestBarvyZAkcentu`:
 
@@ -445,7 +445,7 @@ Funkčnost `var()` uvnitř `calc(h + …)` ověř snímkem v Tasku 9 (karty mus�
 
 ---
 
-### Task 7: Grafy bez prázdných týdnů (`projekty.js`)
+### Task 7: Grafy bez prázdných týdnů (`projekty.js`) — ✅ 29. 12. `2c13e27`
 
 **Step 1: Testy (červené)** v `tests/projekty_js.test.js`:
 - test `graf: 12 sloupků a popis pro čtečky`: přejmenuj na `graf: sloupek jen za týden s prací, popis pro čtečky
@@ -479,7 +479,7 @@ Funkčnost `var()` uvnitř `calc(h + …)` ověř snímkem v Tasku 9 (karty mus�
 
 ---
 
-### Task 8: Prostrkání verzálek jména (`style.css`)
+### Task 8: Prostrkání verzálek jména (`style.css`) — ✅ 29. 12. `2c13e27`
 
 **Step 1: Test (červený)** do `TestHlavicka`:
 

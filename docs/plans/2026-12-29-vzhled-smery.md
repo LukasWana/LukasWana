@@ -10,10 +10,13 @@ Zadání (29. 12.): „najdi nejlepší příklady pro theme na webech a vylepš
   Tasky 4, 5, 7, 8 ze `2026-10-11-skiny-zuzeni.md`. Testy 114 Python + 20 JS zelených.
 - Ověřeno v Chromu: Veselé, Voda, Příroda světlé; Příroda a Inkoust tmavé; Inkoust světlý; šířka 400 px bez
   vodorovného posuvníku (Voda tmavá); prolnutí se spustí, konzole bez chyb.
-- Neověřeno: prolnutí okem, telefon, měřený kontrast, Veselé a Voda tmavé na plné šířce, velké monitory (CSS zoom).
+- Klik během prolnutí se ztratí (stránka ho nepřijímá), panel už nezavře (opraveno po commitu `2c13e27`).
+- Neověřeno: střed kruhu při CSS zoomu (okna ≥ 1540 px), prolnutí okem, telefon, měřený kontrast, Veselé a Voda tmavé na plné šířce, velké monitory (CSS zoom).
 - Náhled tří směrů je jen v historii (`b2ab5f4`, `docs/plans/nahled-vzhledu/`).
 
 ## Rozhodnutí
+- Směr C mění dřívější rozhodnutí „karty bez rámečku s oblými rohy“: Inkoust má rámeček 1,5 px, rohy 2 px a plný
+  stín, Voda jemný rámeček (souhlas uživatele s C, náhled to ukazoval).
 - GitHub Pages repa `web` jsou **vypnuté záměrně** (uživatel 29. 12.): web je jen na https://lukaswana.kolodej.date/
   (Cloudflare). 404 na lukaswana.github.io/web/ je v pořádku; repo `web` dál krmí kontejner `lukaswana-web`.
 

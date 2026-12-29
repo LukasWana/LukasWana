@@ -645,6 +645,7 @@ class TestMaterialy(unittest.TestCase):
     def test_prolnuti_je_hlidane(self):
         js = text("skin.js")
         self.assertIn("startViewTransition", js)
+        self.assertIn("!prolina &&", js)   # klik během prolnutí nesmí zavřít panel
         self.assertIn("prefers-reduced-motion: reduce", js)
 
 

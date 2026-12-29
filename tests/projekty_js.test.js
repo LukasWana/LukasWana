@@ -20,7 +20,7 @@ test('dniPrace: skloňování', () => {
   assert.strictEqual(p.dniPrace(5), '5 dní práce');
 });
 
-test('graf: 12 sloupků a popis pro čtečky', () => {
+test('graf: sloupek jen za týden s prací, popis pro čtečky', () => {
   const svg = p.graf([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4]);
   assert.strictEqual((svg.match(/<rect/g) || []).length, 2);
   assert.match(svg, /aria-label="[^"]*0, 1, 0, 4"/);
@@ -84,7 +84,7 @@ test('karta: další odkazy (obchody, nápověda) v patičce vedle webu', () => 
   assert.doesNotMatch(bez, /projekty-dalsi/);
 });
 
-test('graf: sloupce s prací v currentColor (barvu dává CSS), prázdné týdny šedě', () => {
+test('graf: sloupce s prací v currentColor (barvu dává CSS), prázdné týdny se nekreslí', () => {
   const svg = p.graf([0, 3]);
   assert.strictEqual((svg.match(/<rect/g) || []).length, 1);
   assert.doesNotMatch(svg, /#e2e2e2/);

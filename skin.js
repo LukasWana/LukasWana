@@ -139,6 +139,7 @@
   // Nový vzhled se rozlije kruhem od místa kliknutí (klávesnicí od tlačítka Vzhled). Bez View Transitions
   // nebo při omezeném pohybu se přepne hned.
   var bod = null;
+  var prolina = 0;   // běžící prolnutí: stránka tehdy nepřijímá kliky, zásah padne na <html>
   nabidka.addEventListener('pointerdown', function (e) { bod = [e.clientX, e.clientY]; });
   nabidka.addEventListener('keydown', function () { bod = null; });
 
@@ -147,7 +148,10 @@
     var o = tlacitko.getBoundingClientRect();
     var x = bod ? bod[0] : o.left + o.width / 2;
     var y = bod ? bod[1] : o.top + o.height / 2;
-    document.startViewTransition(zmen).ready.then(function () {
+    var prechod = document.startViewTransition(zmen);
+    prolina++;
+    prechod.finished.finally(function () { prolina--; });
+    prechod.ready.then(function () {
       var r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       koren.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] },
         { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
@@ -183,7 +187,7 @@
 
   document.addEventListener('click', function (e) {
     // e.target.isConnected: klik na volbu panel překreslí, starý prvek pak už ve stránce není
-    if (!nabidka.hidden && e.target.isConnected && !obal.contains(e.target)) otevri(false);
+    if (!prolina && !nabidka.hidden && e.target.isConnected && !obal.contains(e.target)) otevri(false);
   });
 
   document.addEventListener('keydown', function (e) {
