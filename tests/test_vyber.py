@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
@@ -94,6 +95,20 @@ class Odeslani(unittest.TestCase):
         self.git(self.klon, "checkout", "-q", "-b", "pokus")
         with self.assertRaises(RuntimeError):
             v.odeslat(self.klon)
+
+
+class Pregenerovani(unittest.TestCase):
+    def test_spusti_sync_na_serveru(self):
+        with mock.patch.object(v.subprocess, "run", return_value=mock.Mock(returncode=0)) as beh:
+            v.pregenerovat()
+        prikaz = beh.call_args[0][0]
+        self.assertEqual((prikaz[0], prikaz[-2]), ("ssh", "asus-server"))
+        self.assertIn("tools/sync.sh", prikaz[-1])
+
+    def test_chyba_serveru_se_ohlasi(self):
+        with mock.patch.object(v.subprocess, "run", return_value=mock.Mock(returncode=1, stderr="")):
+            with self.assertRaises(RuntimeError):
+                v.pregenerovat()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 """Lokální stránka pro výběr projektů na web. Spuštění: python tools/vyber.py
-Poslouchá jen na 127.0.0.1, zapisuje projekty.json a po uložení ho commitne a pushne. Návrh: docs/plans/2026-12-29-vyber-design.md"""
+Poslouchá jen na 127.0.0.1, zapisuje projekty.json a po uložení ho commitne, pushne a nechá server přegenerovat data. Návrh: docs/plans/2026-12-29-vyber-design.md"""
 import json
 import os
 import subprocess
@@ -100,6 +100,15 @@ def odeslat(koren):
     git("push", "-q", "origin", "main")
 
 
+def pregenerovat():
+    """Hned spustí na serveru totéž, co jinak běží cronem jednou za hodinu."""
+    beh = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "asus-server",
+                          "sh lukaswana-web/zdroj/tools/sync.sh"],
+                         capture_output=True, encoding="utf-8", errors="replace", timeout=400)
+    if beh.returncode:
+        raise RuntimeError(beh.stderr.strip()[-300:] or "server hlásí chybu (kód %d)" % beh.returncode)
+
+
 def seznam_rep(skryt):
     token = subprocess.check_output(["gh", "auth", "token"], encoding="utf-8").strip()
     vse = projekty.api("/user/repos", token, {"affiliation": "owner", "per_page": 100})
@@ -167,6 +176,11 @@ class Obsluha(BaseHTTPRequestHandler):
                     odeslat(projekty.KOREN)
                 except (RuntimeError, OSError, subprocess.SubprocessError) as chyba:
                     vysledek = {"neodeslano": str(chyba)}
+                else:
+                    try:
+                        pregenerovat()
+                    except (RuntimeError, OSError, subprocess.SubprocessError) as chyba:
+                        vysledek = {"nevygenerovano": str(chyba)}
         except (ValueError, KeyError, TypeError, OSError) as chyba:
             telo = json.dumps({"chyba": str(chyba)}, ensure_ascii=False).encode("utf-8")
             return self.odpovez(400, "application/json", telo)
