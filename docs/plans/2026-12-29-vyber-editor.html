@@ -1,0 +1,92 @@
+<style>
+.e-lista{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;gap:20px;align-items:center;padding:12px;background:#1b1b1b;color:#fff;font:15px system-ui,sans-serif}
+.e-lista button,dialog button{font:15px system-ui,sans-serif;cursor:pointer;border-radius:8px;border:1px solid #999;background:#fff;color:#111;padding:8px 18px}
+body{padding-bottom:80px}
+.e-obal{position:relative}
+.e-obal>.projekty-karta{height:100%}
+.e-nastroje{position:absolute;top:-14px;right:8px;z-index:20;display:flex;gap:4px}
+.e-nastroje button{font:14px system-ui,sans-serif;width:30px;height:30px;border-radius:50%;border:1px solid #888;background:#fff;color:#111;cursor:pointer;padding:0}
+.projekty-aplikace li{position:relative;padding-right:74px}
+.e-nastroje button.e-edit{background:#1e7d32;border-color:#1e7d32;color:#fff}
+.e-nastroje button.e-smaz{background:#c62828;border-color:#c62828;color:#fff}
+.e-plus{min-height:110px;border:2px dashed #888;border-radius:10px;background:none;color:inherit;font:16px system-ui,sans-serif;cursor:pointer}
+.projekty-aplikace .e-plus{width:100%;min-height:60px}
+.projekty-aplikace li.e-li-plus{padding:0;border:0;background:none}
+dialog{border:0;border-radius:14px;padding:20px;width:min(520px,92vw);font:15px system-ui,sans-serif;background:#fff;color:#111;box-shadow:0 20px 60px #0007}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0 0 12px;color:#111}
+dialog input,dialog textarea{font:inherit;width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px}
+dialog label{display:block;margin:10px 0 4px}
+#e-seznam{max-height:50vh;overflow:auto;margin:10px 0}
+#e-seznam button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid #eee;border-radius:0;text-align:left}
+.e-radek{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+</style>
+<div class="e-lista"><span id="e-info">Úprava webu: ✎ přepsat, ← posunout, ✕ odebrat (náhled, neukládá se)</span><button id="e-ulozit">Uložit</button></div>
+<dialog id="e-vyber"><h3>Vyber projekt</h3><input id="e-hledat" placeholder="Začni psát název…"><div id="e-seznam"></div>
+<div class="e-radek"><button id="e-zavrit">Zavřít</button></div></dialog>
+<dialog id="e-uprava"><h3>Text na kartě</h3><label>Název</label><input id="e-nazev"><label>Popis (jedna věta)</label><textarea id="e-popis" rows="3"></textarea>
+<div class="e-radek"><button id="e-zrusit">Zrušit</button><button id="e-ok">Hotovo</button></div></dialog>
+<script>var module = {exports: {}};</script>
+<script src="projekty.js"></script>
+<script>
+(function () {
+  var DATA = __DATA__, W = module.exports, dnes = new Date();
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, trida, text) { var e = document.createElement(tag); if (trida) e.className = trida; if (text) e.textContent = text; return e; }
+  function zHtml(h) { var t = el('template'); t.innerHTML = h; return t.content.firstChild; }
+  function nastroje(seznam, i) {
+    var n = el('div', 'e-nastroje');
+    function b(znak, popisek, akce) { var x = el('button', '', znak); x.title = popisek; x.setAttribute('aria-label', popisek); x.onclick = akce; if (znak === '✎') x.className = 'e-edit'; if (znak === '✕') x.className = 'e-smaz'; n.appendChild(x); }
+    b('✎', 'Přepsat název a popis', function () { uprav(seznam[i]); });
+    if (i) b('←', 'Posunout dopředu', function () { seznam.splice(i - 1, 0, seznam.splice(i, 1)[0]); vykresli(); });
+    b('✕', 'Odebrat z webu', function () { seznam.splice(i, 1); vykresli(); });
+    return n;
+  }
+  function plus(text, seznam, server) { var p = el('button', 'e-plus', text); p.onclick = function () { otevri(seznam, server); }; return p; }
+  function mrizka(cil, seznam, max) {
+    cil.innerHTML = '';
+    seznam.forEach(function (k, i) {
+      var o = el('div', 'e-obal'); o.appendChild(zHtml(W.karta(k, dnes))); o.appendChild(nastroje(seznam, i)); cil.appendChild(o);
+    });
+    if (!max || seznam.length < max) cil.appendChild(plus('+ Přidat projekt', seznam, false));
+  }
+  function vykresli() {
+    mrizka($('projekty-grid'), DATA.pracuju, 8);
+    var box = zHtml(W.boxSamostatny(DATA.box, dnes)), ul = box.querySelector('.projekty-aplikace'), apl = DATA.box.aplikace;
+    Array.prototype.forEach.call(ul.children, function (li, i) { li.appendChild(nastroje(apl, i)); });
+    var li = el('li', 'e-li-plus'); li.appendChild(plus('+ Přidat aplikaci', apl, true)); ul.appendChild(li);
+    $('projekty-samostatne').innerHTML = ''; $('projekty-samostatne').appendChild(box);
+    $('projekty-archiv-pocet').textContent = DATA.starsi.length;
+    mrizka($('projekty-starsi-grid'), DATA.starsi);
+  }
+  function otevri(seznam, server) {
+    var pouzite = {};
+    [DATA.pracuju, DATA.starsi, DATA.box.aplikace].forEach(function (s) { s.forEach(function (p) { (p.repa || []).forEach(function (r) { pouzite[r] = 1; }); }); });
+    function plnit() {
+      var q = $('e-hledat').value.toLowerCase();
+      $('e-seznam').innerHTML = '';
+      DATA.repa.filter(function (r) {
+        return !pouzite[r.nazev] && (r.nazev.indexOf('asus-server-') === 0) === server && r.nazev.toLowerCase().indexOf(q) > -1;
+      }).forEach(function (r) {
+        var b = el('button'); b.appendChild(el('span', '', r.nazev.replace('asus-server-', ''))); b.appendChild(el('small', '', r.kdy));
+        b.onclick = function () {
+          var p = {nazev: r.nazev.replace('asus-server-', ''), popis: '', posledni: r.iso, repa: [r.nazev]};
+          seznam.push(p); $('e-vyber').close(); vykresli(); uprav(p);
+        };
+        $('e-seznam').appendChild(b);
+      });
+    }
+    $('e-hledat').value = ''; $('e-hledat').oninput = plnit; plnit(); $('e-vyber').showModal();
+  }
+  function uprav(p) {
+    $('e-nazev').value = p.nazev; $('e-popis').value = p.popis || '';
+    $('e-ok').onclick = function () { p.nazev = $('e-nazev').value; p.popis = $('e-popis').value; $('e-uprava').close(); vykresli(); };
+    $('e-uprava').showModal();
+  }
+  $('e-zavrit').onclick = function () { $('e-vyber').close(); };
+  $('e-zrusit').onclick = function () { $('e-uprava').close(); };
+  $('e-ulozit').onclick = function () { $('e-info').textContent = 'V hotové verzi se teď výběr uloží. V náhledu se neukládá nic.'; };
+  document.querySelector('.projekty-section').addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); });
+  vykresli();
+})();
+</script>

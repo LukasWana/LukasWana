@@ -23,6 +23,8 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 - **Vzhled editoru (požadavek uživatele 29. 12., tabulka i jiné rozložení odmítnuty):** stejné rozložení jako web
   (`style.css`, `skiny.css`, `karta` a `boxSamostatny` z `projekty.js`), navíc na kartě ✎ ← ✕, dlaždice
   „+ Přidat projekt“ s hledáním a dole lišta s „Uložit“. Žádné tabulky ani technické pojmy.
+  Uživatel rozložení schválil („tohle je lepší“): ✎ zelené (#1e7d32), ✕ červené (#c62828). Schválená podoba
+  editoru: `docs/plans/2026-12-29-vyber-editor.html` (`__DATA__` = data doplní server).
 - Šest dnešních aplikací boxu nemá vazbu na repo: zůstanou jako nenavázané položky, navázat jde v editoru (neodhadovat).
 - Zaškrtnuté repo bez commitu nebo uvedené v `skryt.txt` na serveru se neukáže; editor na to upozorní textem.
 - `deploy.yml` už vyřazuje `tools` i `projekty.json`, stránka se na web nedostane.
@@ -41,7 +43,8 @@ Skills: superpowers:writing-plans, superpowers:test-driven-development.
 
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Návrh: docs/plans/2026-12-29-vyber-design.md.
 
-1. Nejdřív s uživatelem potvrdit nový náhled (rozložení jako web) a „K potvrzení“ (jména asus-server-* rep
+1. Nejdřív s uživatelem potvrdit „K potvrzení“ (náhled už schválen, viz -editor.html)
+   (jména asus-server-* rep
    ve veřejném projekty.json). Náhled ukazovat obrazem, ne popisem.
 2. Potom implementovat: tools/vyber.py, úprava sestav v tools/projekty.py, testy.
 3. Doména lukaswana.kolodej.date je živá (docs/plans/2026-12-29-domena.md), nic k řešení.
