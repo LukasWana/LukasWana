@@ -52,7 +52,7 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 
 ## Doplněno později 29. 12.
 - „Uložit na web“: commit + push, počká na Action, pak přes ssh spustí `tools/sync.sh`. **Celý řetěz se skutečným
-  serverem z tlačítka zatím nevyzkoušen.**
+  serverem z tlačítka zatím nevyzkoušen.** (Uzavřeno 29. 12. večer: uložení adf61dd prošlo, viz níž.)
 - github.io/web **zrušeno** (pokyn uživatele): Pages repa `LukasWana/web` vypnuté (404). Repo `web` zůstává, čte ho
   `lukaswana.kolodej.date`. Nemazat.
 - Výchozí skin: volba v editoru → `data-vychozi-skin` na `<html>` v index.html; kdo si skin vybral sám, má svůj.
@@ -73,8 +73,12 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 
 ```
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav, Doplněno).
+Skill: superpowers:verification-before-completion (bod 1).
 
-1. Editor: tools/editor.cmd (zástupce „Editor webu“ na ploše ROG); běží-li na 30020, neukončovat.
-   Uložení ověřeno celé. Nepushnuté commity (git status -sb) odejdou dalším uložením (tlačítko je vidět jen při změně); jiný push jen po schválení.
-2. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
+1. Ověřit první skutečné uložení s ukazatelem průběhu (commit a12bb5a): kroky, čas, zelené „Hotovo“.
+2. Editor: zástupce „Editor webu“ na ploše ROG (tools/editor.cmd), port 30020. Běží-li, neukončovat.
+   Po změně tools/vyber.py je nutný restart; vyber.html se čte při každém obnovení stránky.
+3. Commity 7f134eb, a12bb5a a předávka nejsou pushnuté (git status -sb). Odejdou dalším uložením;
+   jiný push jen po schválení uživatele.
+4. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 ```
