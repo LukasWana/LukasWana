@@ -3,6 +3,7 @@
 .e-lista button,dialog button{font:15px system-ui,sans-serif;cursor:pointer;border-radius:8px;border:1px solid #999;background:#fff;color:#111;padding:8px 18px}
 body{padding-bottom:80px}
 .e-hlaska{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:60;background:#ffb300;color:#111;font:600 17px system-ui,sans-serif;padding:14px 22px;border-radius:10px;box-shadow:0 8px 30px #0008;text-align:center;width:max-content;max-width:92vw}
+.e-hlaska.e-ok{background:#1e7d32;color:#fff}
 .e-obal{position:relative}
 .e-obal>.projekty-karta{height:100%}
 .e-nastroje{position:absolute;top:-14px;right:8px;z-index:20;display:flex;gap:4px}
@@ -25,7 +26,7 @@ dialog label{display:block;margin:10px 0 4px}
 .e-radek{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 </style>
 <div class="e-hlaska" id="e-hlaska" role="status" hidden></div>
-<div class="e-lista"><span id="e-info">Úprava webu: ✎ přepsat, ← posunout, ✕ odebrat (náhled, neukládá se)</span><button id="e-ulozit">Uložit</button></div>
+<div class="e-lista"><span id="e-info">Úprava webu: ✎ přepsat, ← posunout, ✕ odebrat </span><button id="e-ulozit">Uložit</button></div>
 <dialog id="e-vyber"><h3>Vyber projekt</h3><input id="e-hledat" placeholder="Začni psát název…"><div id="e-seznam"></div>
 <div class="e-radek"><button id="e-zavrit">Zavřít</button></div></dialog>
 <dialog id="e-uprava"><h3>Text na kartě</h3><label>Název</label><input id="e-nazev"><label>Popis (jedna věta)</label><textarea id="e-popis" rows="3"></textarea>
@@ -85,7 +86,7 @@ dialog label{display:block;margin:10px 0 4px}
     }
     $('e-hledat').value = ''; $('e-hledat').oninput = plnit; plnit(); $('e-vyber').showModal();
   }
-  function sekceS(p) { return [DATA.pracuju, DATA.starsi].filter(function (s) { return s.indexOf(p) > -1; })[0]; }
+  function sekceS(p) { return [DATA.pracuju, DATA.starsi, DATA.box.aplikace].filter(function (s) { return s.indexOf(p) > -1; })[0]; }
   // Náhled: součet aktivity je jen přibližný, hotová verze ji spočítá z commitů.
   function pridej(p, jine) {
     if (jine.tydny) p.tydny = p.tydny ? p.tydny.map(function (n, i) { return n + jine.tydny[i]; }) : jine.tydny.slice();
@@ -107,34 +108,55 @@ dialog label{display:block;margin:10px 0 4px}
     var v = $('e-spojit'); v.innerHTML = '';
     v.appendChild(el('option', '', 'Vyber projekt…'));
     DATA.repa.forEach(function (r) {
-      if (p.repa.indexOf(r.nazev) > -1 || r.nazev.indexOf('asus-server-') === 0) return;
+      if (p.repa.indexOf(r.nazev) > -1 || (r.nazev.indexOf('asus-server-') === 0) !== (seznam === DATA.box.aplikace)) return;
       var o = el('option', '', r.nazev); o.value = r.nazev; v.appendChild(o);
     });
     v.onchange = function () {
       var jmeno = v.value;
       p.repa.push(jmeno);
       // Projekt, který už měl vlastní kartu, se do téhle přesune a jeho karta zmizí.
-      [DATA.pracuju, DATA.starsi].forEach(function (s) {
+      [DATA.pracuju, DATA.starsi, DATA.box.aplikace].forEach(function (s) {
         for (var i = s.length - 1; i >= 0; i--) {
-          if (s[i] !== p && (s[i].repa || []).indexOf(jmeno) > -1) { pridej(p, s[i]); $('e-popis').value = $('e-popis').value || p.popis || ''; s.splice(i, 1); }
+          if (s[i] !== p && (s[i].repa || []).indexOf(jmeno) > -1) { (s[i].repa || []).forEach(function (r) { if (p.repa.indexOf(r) < 0) p.repa.push(r); }); pridej(p, s[i]); $('e-popis').value = $('e-popis').value || p.popis || ''; s.splice(i, 1); }
         }
       });
       vykresli(); spojeni(p);
     };
   }
+  // Zrušit (i Esc) vrátí stav před otevřením, tedy i spojení a odpojení.
+  var zaloha;
+  function seznamy() { return [DATA.pracuju, DATA.starsi, DATA.box.aplikace]; }
+  function vrat() {
+    seznamy().forEach(function (s, i) { s.splice.apply(s, [0, s.length].concat(zaloha[i].map(function (z) {
+      Object.keys(z.objekt).forEach(function (k) { delete z.objekt[k]; });
+      return Object.assign(z.objekt, JSON.parse(z.hodnoty));
+    }))); });
+    vykresli();
+  }
   function uprav(p) {
+    zaloha = seznamy().map(function (s) { return s.map(function (o) { return {objekt: o, hodnoty: JSON.stringify(o)}; }); });
     spojeni(p);
     $('e-nazev').value = p.nazev; $('e-popis').value = p.popis || '';
     $('e-ok').onclick = function () { p.nazev = $('e-nazev').value; p.popis = $('e-popis').value; $('e-uprava').close(); vykresli(); };
     $('e-uprava').showModal();
   }
   $('e-zavrit').onclick = function () { $('e-vyber').close(); };
-  $('e-zrusit').onclick = function () { $('e-uprava').close(); };
+  $('e-zrusit').onclick = function () { $('e-uprava').close(); vrat(); };
+  $('e-uprava').addEventListener('cancel', vrat);
   var casovac;
-  $('e-ulozit').onclick = function () {
+  function hlaska(text, dobre) {
     var h = $('e-hlaska');
-    h.textContent = 'NEULOŽENO: tohle je zatím jen náhled, ukládání ještě není hotové.';
-    h.hidden = false; clearTimeout(casovac); casovac = setTimeout(function () { h.hidden = true; }, 6000);
+    h.textContent = text; h.className = 'e-hlaska' + (dobre ? ' e-ok' : ''); h.hidden = false;
+    clearTimeout(casovac); casovac = setTimeout(function () { h.hidden = true; }, 8000);
+  }
+  $('e-ulozit').onclick = function () {
+    var b = $('e-ulozit'); b.disabled = true; b.textContent = 'Ukládám…';
+    fetch('ulozit', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({pracuju: DATA.pracuju, starsi: DATA.starsi, box: {aplikace: DATA.box.aplikace}})})
+      .then(function (r) { return r.json().then(function (o) { if (!r.ok) throw new Error(o.chyba || r.status); }); })
+      .then(function () { hlaska('✓ Uloženo v počítači. Na web se dostane po odeslání (push).', true); })
+      .catch(function (e) { hlaska('NEULOŽENO: ' + e.message, false); })
+      .then(function () { b.disabled = false; b.textContent = 'Uložit'; });
   };
   document.querySelector('.projekty-section').addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); });
   vykresli();

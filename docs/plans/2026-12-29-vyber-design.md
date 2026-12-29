@@ -9,7 +9,7 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 - „Na čem pracuju“ = jen ruční výběr; nový projekt se sám neobjeví.
 - V boxu „Domácí server“ se vybírá z repozitářů `asus-server-*`, ke každému název a popis.
 
-## Návrh (zatím neschválený)
+## Návrh (schválený a implementovaný)
 - `python tools/vyber.py`: server ze standardní knihovny na 127.0.0.1, port z `C:\work\ports.md` (zapsat před spuštěním).
   Repa načte za běhu přes `gh auth token` a `projekty.api` (vlastní, bez forků). Token i seznam jen v paměti.
   Uloží jen `projekty.json` (LF, `newline=''`); commit a push zvlášť.
@@ -39,26 +39,22 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 - „Uložit“ musí dát výraznou zpětnou vazbu (požadavek uživatele 29. 12.): hláška nad lištou „Uloženo“, nebo chyba
   s důvodem; během ukládání neaktivní tlačítko.
 
-## K potvrzení
-`projekty.json` je ve veřejném repu. Vazba aplikace boxu na repo by zveřejnila jméno soukromého repa
-(`asus-server-…`). Jména některých soukromých rep tam už jsou (`Gramps` aj.). Bez vazby to nejde znovu zaškrtnout.
-
-## Stav před implementací (29. 12.)
-`pytest -q tests` 89 passed, `node --test tests/*.js` 19 pass.
+## Stav (29. 12.)
+- Uživatel schválil („dodelej to takhle je to ok“), i veřejná jména vybraných a spojených rep v `projekty.json`.
+- Hotovo: `python tools/vyber.py` (http://127.0.0.1:30020/, port v `C:/work/ports.md`), stránka `tools/vyber.html`,
+  `sestav` čte `na_cem_pracuju`. Klíč vznikne prvním uložením; do té doby web funguje automaticky jako dřív.
+- Ověřeno: `pytest -q tests` 96 passed, `node --test tests/*.js` 19 pass; v headless Chrome spojení 8→7, Zrušit
+  zpět na 8, Uložit zapsalo spojenou kartu; uložení beze změny dalo z generátoru stejné názvy, barvy a aplikace
+  jako živý web. Testovací zápisy do `projekty.json` vráceny.
+- Otevřené: push (jen po schválení). Nevyzkoušeno uživatelem.
 
 ## Předávka
 
 ```
-Skills: superpowers:writing-plans, superpowers:test-driven-development.
+Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav).
 
-Projekt LukasWana, c:/work/projects/LukasWana (větev main). Návrh: docs/plans/2026-12-29-vyber-design.md.
-
-1. Nejdřív s uživatelem potvrdit „K potvrzení“ (náhled už schválen, viz -editor.html)
-   (jména asus-server-* rep
-   ve veřejném projekty.json). Náhled ukazovat obrazem, ne popisem.
-2. Potom implementovat: tools/vyber.py, úprava sestav v tools/projekty.py, testy.
-3. Doména lukaswana.kolodej.date je živá (docs/plans/2026-12-29-domena.md), nic k řešení.
-4. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
-
-Push = živý web, jen po schválení uživatele. Lokální commity zatím nepushnuté.
+1. Editor výběru je hotový a lokálně commitnutý: python tools/vyber.py. Zjistit, jak se uživateli používá.
+2. Po schválení push (= živý web). Když uživatel uložil výběr, commitnout i projekty.json.
+   Po pushi server přegeneruje data cronem v :17; ověřit na webu.
+3. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 ```

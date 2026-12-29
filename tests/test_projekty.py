@@ -328,5 +328,33 @@ class Razitko(unittest.TestCase):
         self.assertEqual(p.razitko(stara, {"a": 1}, self.TED), "2026-10-11T12:17Z")
 
 
+class RucniVyber(unittest.TestCase):
+    NAST = {"na_cem_pracuju": [
+        {"nazev": "Stary", "popis": "s", "repa": ["stary"]},
+        {"nazev": "Posta", "popis": "p", "repa": ["EmailRator", "GEmailRator"]},
+        {"nazev": "Prazdny", "repa": ["prazdny"]}], "max_aktivnich": 1}
+    REPA = [repo("EmailRator", okno=[c("a", "2026-10-09")]),
+            repo("GEmailRator", okno=[c("b", "2026-10-08")]),
+            repo("stary", hlavni=[c("s", "2025-01-02")]),
+            repo("prazdny"),
+            repo("nevybrany", okno=[c("n", "2026-10-09")])]
+
+    def test_karty_jen_z_vyberu_v_jeho_poradi(self):
+        d = p.sestav(self.REPA, self.NAST, set(), DNES)
+        self.assertEqual([k["nazev"] for k in d["aktivni"]], ["Stary", "Posta"])
+        self.assertEqual(d["aktivni"][0]["posledni"], "2025-01-02")
+
+    def test_spojena_repa_sectou_praci_a_nejsou_v_archivu(self):
+        d = p.sestav(self.REPA, self.NAST, set(), DNES)
+        posta = d["aktivni"][1]
+        self.assertEqual((posta["dni_prace"], posta["posledni"]), (2, "2026-10-09"))
+        self.assertEqual(sorted(k["nazev"] for k in d["archiv"]), ["nevybrany"])
+        self.assertNotIn("repa", posta)
+
+    def test_skryte_repo_se_neukaze_ani_ve_vyberu(self):
+        d = p.sestav(self.REPA, self.NAST, {"stary"}, DNES)
+        self.assertEqual([k["nazev"] for k in d["aktivni"]], ["Posta"])
+
+
 if __name__ == "__main__":
     unittest.main()

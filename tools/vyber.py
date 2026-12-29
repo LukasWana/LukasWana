@@ -1,0 +1,173 @@
+"""Lokální stránka pro výběr projektů na web. Spuštění: python tools/vyber.py
+Poslouchá jen na 127.0.0.1, zapisuje jen projekty.json. Návrh: docs/plans/2026-12-29-vyber-design.md"""
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import projekty  # noqa: E402
+
+PORT = 30020  # C:\work\ports.md
+ZIVA_DATA = "https://lukaswana.github.io/web/data/projekty.generated.json"
+SOUBORY = {"/style.css": "text/css", "/skiny.css": "text/css", "/projekty.js": "text/javascript",
+           "/img/enso.svg": "image/svg+xml"}
+POLE_KARTY = ("nazev", "popis", "repa", "web", "odkazy", "barva")
+POLE_APL = ("nazev", "popis", "repa")
+
+
+def skupina_server(nastaveni):
+    return next(s for s in nastaveni["skupiny"].values() if s.get("samostatne"))
+
+
+def data_editoru(nastaveni, zive, repa):
+    """Výchozí stav stránky: uložený výběr, a dokud žádný není, to, co je právě na webu."""
+    cisla = {k["nazev"]: k for k in zive.get("aktivni", []) + zive.get("starsi", [])}
+    data_rep = {r["nazev"]: r["iso"] for r in repa}
+
+    def doplnit(karta):
+        nova = dict(cisla.get(karta["nazev"], {}), **karta)
+        if not nova.get("posledni"):
+            nova["posledni"] = max((data_rep[r] for r in nova.get("repa", []) if r in data_rep), default="")
+        return nova
+
+    if "na_cem_pracuju" in nastaveni:
+        pracuju = nastaveni["na_cem_pracuju"]
+    else:
+        jmena = {v.get("nazev"): k for k, v in nastaveni.get("projekty", {}).items()}
+        pracuju = [dict({p: k[p] for p in POLE_KARTY if k.get(p)}, repa=[jmena.get(k["nazev"], k["nazev"])])
+                   for k in zive.get("aktivni", [])]
+    server = skupina_server(nastaveni)
+    box = dict(next(iter(zive.get("samostatne", [])), {"nazev": server.get("nazev", "")}))
+    box["aplikace"] = server.get("aplikace", [])
+    return {"pracuju": [doplnit(k) for k in pracuju], "starsi": [doplnit(k) for k in nastaveni.get("starsi", [])],
+            "box": box, "repa": repa}
+
+
+def ocisti(zaznamy, pole, potrebuje_repo):
+    vysledek = []
+    for z in zaznamy:
+        nazev = str(z.get("nazev", "")).strip()
+        if not nazev:
+            raise ValueError("některá karta nemá název")
+        if potrebuje_repo and not z.get("repa"):
+            raise ValueError("karta „" + nazev + "“ nemá žádný projekt")
+        nova = {p: z[p] for p in pole if z.get(p)}
+        nova["nazev"] = nazev
+        vysledek.append(nova)
+    return vysledek
+
+
+def uloz_do_nastaveni(nastaveni, data):
+    """Nové nastavení: mění jen tři sekce, ostatní klíče nechává."""
+    novy = json.loads(json.dumps(nastaveni))
+    if len(data["pracuju"]) > len(projekty.PALETA):
+        raise ValueError("v „Na čem pracuju“ může být nejvýš " + str(len(projekty.PALETA)) + " karet")
+    novy["na_cem_pracuju"] = ocisti(data["pracuju"], POLE_KARTY, True)
+    novy["starsi"] = ocisti(data["starsi"], POLE_KARTY, True)
+    skupina_server(novy)["aplikace"] = ocisti(data["box"]["aplikace"], POLE_APL, False)
+    return novy
+
+
+def nacti_nastaveni():
+    return json.loads(projekty.NASTAVENI.read_text(encoding="utf-8"))
+
+
+def zapis(nastaveni):
+    docasny = projekty.NASTAVENI.with_suffix(".tmp")
+    text = json.dumps(nastaveni, ensure_ascii=False, indent=1) + chr(10)
+    docasny.write_text(text, encoding="utf-8", newline="")
+    os.replace(docasny, projekty.NASTAVENI)
+
+
+def seznam_rep(skryt):
+    token = subprocess.check_output(["gh", "auth", "token"], encoding="utf-8").strip()
+    vse = projekty.api("/user/repos", token, {"affiliation": "owner", "per_page": 100})
+    repa = []
+    for r in vse:
+        if r["fork"] or r["name"] in skryt:
+            continue
+        iso = (r["pushed_at"] or "")[:10]
+        kdy = "{}. {}. {}".format(int(iso[8:]), int(iso[5:7]), iso[:4]) if iso else ""
+        repa.append({"nazev": r["name"], "kdy": kdy, "iso": iso})
+    return repa
+
+
+def stranka(data):
+    web = (projekty.KOREN / "index.html").read_text(encoding="utf-8")
+    hlava = web[:web.index("</head>")]
+    zacatek = web.index('<section class="projekty-section"')
+    sekce = web[zacatek:web.index('<div class="stary-obsah"')].split("<!--")[0]
+    sekce = sekce.replace(" hidden>", ">").replace('<details class="projekty-archiv"',
+                                                   '<details open class="projekty-archiv"')
+    text = json.dumps(data, ensure_ascii=False).replace("<", chr(92) + "u003c")
+    editor = (projekty.KOREN / "tools" / "vyber.html").read_text(encoding="utf-8").replace("__DATA__", text)
+    return hlava + '</head><body><div class="container">' + sekce + "</div>" + editor + "</body></html>"
+
+
+class Obsluha(BaseHTTPRequestHandler):
+    repa, zive = [], {}
+
+    def odpovez(self, kod, typ, telo):
+        self.send_response(kod)
+        self.send_header("Content-Type", typ + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(telo)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(telo)
+
+    def mistni(self):
+        """Ochrana před cizí stránkou v prohlížeči: jen dotazy adresované přímo sem."""
+        return self.headers.get("Host") in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT)
+
+    def do_GET(self):
+        if not self.mistni():
+            return self.odpovez(403, "text/plain", b"")
+        if self.path == "/":
+            html = stranka(data_editoru(nacti_nastaveni(), self.zive, self.repa))
+            return self.odpovez(200, "text/html", html.encode("utf-8"))
+        soubor = projekty.KOREN / self.path[1:]
+        if self.path in SOUBORY and soubor.is_file():
+            return self.odpovez(200, SOUBORY[self.path], soubor.read_bytes())
+        self.odpovez(404, "text/plain", b"")
+
+    def do_POST(self):
+        puvod = self.headers.get("Origin")
+        if (not self.mistni() or self.path != "/ulozit"
+                or self.headers.get("Content-Type") != "application/json"
+                or puvod not in (None, "http://" + self.headers.get("Host"))):
+            return self.odpovez(403, "application/json", b"{}")
+        try:
+            data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            zapis(uloz_do_nastaveni(nacti_nastaveni(), data))
+        except (ValueError, KeyError, TypeError, OSError) as chyba:
+            telo = json.dumps({"chyba": str(chyba)}, ensure_ascii=False).encode("utf-8")
+            return self.odpovez(400, "application/json", telo)
+        self.odpovez(200, "application/json", b"{}")
+
+    def log_message(self, *args):
+        pass
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), Obsluha)
+    print("Načítám projekty z GitHubu…")
+    Obsluha.repa = seznam_rep(set(nacti_nastaveni().get("skryt", [])))
+    with urllib.request.urlopen(ZIVA_DATA, timeout=20) as odpoved:
+        Obsluha.zive = json.load(odpoved)
+    adresa = "http://127.0.0.1:%d/" % PORT
+    print("Stránka běží na " + adresa + " (ukončíš Ctrl+C)")
+    if "--bez-prohlizece" not in sys.argv:
+        webbrowser.open(adresa)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

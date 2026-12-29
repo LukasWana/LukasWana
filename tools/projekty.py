@@ -122,6 +122,16 @@ def sestav(repa, nastaveni, skryt, dnes):
                                        automaty, hromadne) for a in vyber) if s]
     repa = [r for r in repa if r["nazev"] not in ve_vyberu]
 
+    # Ruční výběr (tools/vyber.py): „Na čem pracuju“ je přesně tento seznam karet v tomto pořadí.
+    rucni = nastaveni.get("na_cem_pracuju")
+    vybrane = []
+    if rucni is not None:
+        podle_jmena = {r["nazev"]: r for r in repa}
+        vybrane = [k for k in (rucni_karta(a, [podle_jmena[j] for j in a.get("repa", []) if j in podle_jmena],
+                                           automaty, hromadne, dnes) for a in rucni) if k]
+        v_kartach = {j for a in rucni for j in a.get("repa", [])}
+        repa = [r for r in repa if r["nazev"] not in v_kartach]
+
     karty = {}
     for r in repa:
         predpona = next((s for s in skupiny if r["nazev"].startswith(s)), None)
@@ -179,6 +189,10 @@ def sestav(repa, nastaveni, skryt, dnes):
         archiv[:0] = [jen_pole(k, POLE_ARCHIV) for k in aktivni[limit:]]
         del aktivni[limit:]
     aktivni += doplnene
+    if rucni is not None:
+        # Aktivní projekty mimo výběr patří do archivu (na webu se neukazuje).
+        archiv[:0] = [jen_pole(k, POLE_ARCHIV) for k in aktivni]
+        aktivni = vybrane
     obarvi(aktivni, bez_barvy)
     return {"aktivni": aktivni, "archiv": archiv, "samostatne": samostatne, "starsi": starsi}
 
@@ -209,6 +223,19 @@ def starsi_karta(info, clenove, automaty, hromadne):
         "web": info.get("web"),
         "odkazy": dalsi_odkazy(info),
     }, POLE_STARSI)
+
+
+def rucni_karta(info, clenove, automaty, hromadne, dnes):
+    """Karta z ručního výběru; víc rep = jedna karta se sečtenou prací. Bez jediného commitu se neukáže."""
+    karta = starsi_karta(info, clenove, automaty, hromadne)
+    if not karta:
+        return None
+    okno = [c for r in clenove for c in ciste_commity(r["commity_okno"], automaty, hromadne)]
+    akt = aktivita(okno, dnes)
+    if akt:
+        karta["tydny"], karta["dni_prace"], karta["posledni"] = akt
+    karta["barva"] = info.get("barva")
+    return jen_pole(karta, POLE_KARTA)
 
 
 def box(info, klic_karty, clenove, automaty, hromadne, dnes):
