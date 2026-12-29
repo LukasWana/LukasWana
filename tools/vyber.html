@@ -69,9 +69,14 @@ dialog label{display:block;margin:10px 0 4px}
     $('projekty-archiv-pocet').textContent = DATA.starsi.length;
     mrizka($('projekty-starsi-grid'), DATA.starsi);
   }
-  function otevri(seznam, server) {
+  // Projekt, který už v některé sekci je, se v nabídkách neukazuje.
+  function obsazene() {
     var pouzite = {};
     [DATA.pracuju, DATA.starsi, DATA.box.aplikace].forEach(function (s) { s.forEach(function (p) { (p.repa || []).forEach(function (r) { pouzite[r] = 1; }); }); });
+    return pouzite;
+  }
+  function otevri(seznam, server) {
+    var pouzite = obsazene();
     function plnit() {
       var q = $('e-hledat').value.toLowerCase();
       $('e-seznam').innerHTML = '';
@@ -89,13 +94,6 @@ dialog label{display:block;margin:10px 0 4px}
     $('e-hledat').value = ''; $('e-hledat').oninput = plnit; plnit(); $('e-vyber').showModal();
   }
   function sekceS(p) { return [DATA.pracuju, DATA.starsi, DATA.box.aplikace].filter(function (s) { return s.indexOf(p) > -1; })[0]; }
-  // Náhled: součet aktivity je jen přibližný, hotová verze ji spočítá z commitů.
-  function pridej(p, jine) {
-    if (jine.tydny) p.tydny = p.tydny ? p.tydny.map(function (n, i) { return n + jine.tydny[i]; }) : jine.tydny.slice();
-    if (jine.dni_prace) p.dni_prace = (p.dni_prace || 0) + jine.dni_prace;
-    if ((jine.posledni || '') > (p.posledni || '')) p.posledni = jine.posledni;
-    if (!p.popis) p.popis = jine.popis || '';
-  }
   function spojeni(p) {
     var seznam = sekceS(p);
     $('e-spojeni').hidden = !seznam;
@@ -107,21 +105,15 @@ dialog label{display:block;margin:10px 0 4px}
       if (p.repa.length > 1) b.onclick = function () { p.repa.splice(p.repa.indexOf(r), 1); spojeni(p); };
       casti.appendChild(b);
     });
-    var v = $('e-spojit'); v.innerHTML = '';
+    var v = $('e-spojit'), pouzite = obsazene(); v.innerHTML = '';
     v.appendChild(el('option', '', 'Vyber projekt…'));
     DATA.repa.forEach(function (r) {
-      if (p.repa.indexOf(r.nazev) > -1 || (r.nazev.indexOf('asus-server-') === 0) !== (seznam === DATA.box.aplikace)) return;
+      if (pouzite[r.nazev] || (r.nazev.indexOf('asus-server-') === 0) !== (seznam === DATA.box.aplikace)) return;
       var o = el('option', '', r.nazev); o.value = r.nazev; v.appendChild(o);
     });
     v.onchange = function () {
       var jmeno = v.value;
       p.repa.push(jmeno);
-      // Projekt, který už měl vlastní kartu, se do téhle přesune a jeho karta zmizí.
-      [DATA.pracuju, DATA.starsi, DATA.box.aplikace].forEach(function (s) {
-        for (var i = s.length - 1; i >= 0; i--) {
-          if (s[i] !== p && (s[i].repa || []).indexOf(jmeno) > -1) { (s[i].repa || []).forEach(function (r) { if (p.repa.indexOf(r) < 0) p.repa.push(r); }); pridej(p, s[i]); $('e-popis').value = $('e-popis').value || p.popis || ''; s.splice(i, 1); }
-        }
-      });
       vykresli(); spojeni(p);
     };
   }
