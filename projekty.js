@@ -53,9 +53,9 @@
     var max = Math.max.apply(null, tydny.concat([1]));
     var sirka = tydny.length * 8 - 2;
     var sloupky = tydny.map(function (n, i) {
-      var v = n ? Math.max(3, Math.round(n / max * 24)) : 1;
-      return '<rect x="' + i * 8 + '" y="' + (24 - v) + '" width="6" height="' + v +
-        '" fill="' + (n ? 'currentColor' : '#e2e2e2') + '"/>';
+      if (!n) return '';   // prázdný týden nekreslit: v tmavém režimu by vyšel jako čárkovaná linka
+      var v = Math.max(3, Math.round(n / max * 24));
+      return '<rect x="' + i * 8 + '" y="' + (24 - v) + '" width="6" height="' + v + '" fill="currentColor"/>';
     }).join('');
     return '<svg class="projekty-graf" viewBox="0 0 ' + sirka + ' 24" width="' + sirka + '" height="24" role="img"' +
       ' aria-label="Commity po týdnech, nejstarší první: ' + tydny.join(', ') + '">' + sloupky + '</svg>';

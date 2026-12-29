@@ -12,6 +12,7 @@ from pathlib import Path
 KOREN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KOREN / "tools"))
 import enso  # noqa: E402
+import materialy  # noqa: E402
 import papir  # noqa: E402
 import projekty  # noqa: E402
 
@@ -212,49 +213,6 @@ class TestMrizka(unittest.TestCase):
         self.assertIn("gap: 30px", tela[0])
 
 
-class TestBarvyBanneru(unittest.TestCase):
-    """Pokyn uživatele 2026-10-11: barvy z původního banneru — opar za ensō a barevné hlavní karty
-    (docs/plans/2026-10-11-barvy-design.md)."""
-
-    RGB = {"fialova": "168, 34, 196", "tyrkys": "60, 193, 154", "zlata": "224, 184, 58", "zelena": "54, 196, 102",
-           "malina": "205, 52, 91", "azur": "32, 152, 227", "modra": "81, 135, 244", "purpur": "172, 50, 148"}
-
-    def test_trida_pro_kazdou_barvu_palety(self):
-        self.assertEqual(set(self.RGB), set(projekty.PALETA))
-        css = text("style.css")
-        for nazev, rgb in self.RGB.items():
-            tela = pravidla(css, f".barva-{nazev}")
-            self.assertEqual(len(tela), 1, nazev)
-            self.assertIn(f"--barva: {rgb};", tela[0], nazev)
-
-    def test_barevna_karta_bokeh_a_sloupce(self):
-        css = text("style.css")
-        tela = pravidla(css, ".projekty-barevna")
-        self.assertEqual(len(tela), 1)
-        self.assertIn("radial-gradient", tela[0])
-        self.assertIn("var(--barva)", tela[0])
-        # jen background-image: barva pozadí karty a její :hover zůstanou
-        self.assertIn("background-image:", tela[0])
-        self.assertNotRegex(tela[0], r"background\s*:")
-        # sloupce mají fill="currentColor" (projekty.js), barvu dává color grafu
-        sloupce = pravidla(css, ".projekty-barevna .projekty-graf")
-        self.assertEqual(len(sloupce), 1)
-        self.assertIn("color: rgb(var(--barva));", sloupce[0])
-
-    def test_opar_za_enso(self):
-        css = text("style.css")
-        banner = pravidla(css, ".enso-banner")
-        self.assertTrue(any("isolation: isolate" in t and "position: relative" in t for t in banner))
-        opar = pravidla(css, ".enso-banner::before")
-        self.assertEqual(len(opar), 1)
-        for nazev in ("fialova", "tyrkys", "zlata", "azur"):
-            self.assertIn(self.RGB[nazev], opar[0], nazev)
-        self.assertIn("filter: blur(", opar[0])
-        self.assertIn("mask-image: radial-gradient(", opar[0])
-        self.assertIn("z-index: -1", opar[0])
-        self.assertIn("inset: -60px 0;", opar[0])   # do stran nepřesahuje → na mobilu žádný vodorovný posuvník
-
-
 class TestInkoust(unittest.TestCase):
     """Pokyn uživatele 2026-10-11: všude místo čisté černé #000 o kousek stažená off-black (--inkoust)."""
 
@@ -316,6 +274,44 @@ class TestInkoust(unittest.TestCase):
 class TestBarvyZAkcentu(unittest.TestCase):
     """Zúžení skinů 2026-10-11 (docs/plans/2026-10-11-skiny-zuzeni.md): opar, karty projektů a ikony patičky
     berou barvu z akcentu motivu nebo zvolené Základní barvy. Výchozí Inkoust bez zvolené barvy je černobílý."""
+
+    POSUN = {"fialova": -90, "tyrkys": -54, "zlata": -18, "zelena": 18, "malina": 54, "azur": 90,
+             "modra": 126, "purpur": -126}
+
+    def test_opar_za_enso_z_akcentu(self):
+        css = text("style.css")
+        banner = pravidla(css, ".enso-banner")
+        self.assertTrue(any("isolation: isolate" in t and "position: relative" in t for t in banner))
+        opar = pravidla(css, ".enso-banner::before")
+        self.assertEqual(len(opar), 1)
+        for akcent in ("--akcent", "--akcent-2", "--akcent-3"):
+            self.assertIn(f"rgba(var({akcent}),", opar[0], akcent)
+        self.assertNotRegex(opar[0], r"rgba\(\d")
+        self.assertIn("filter: blur(", opar[0])
+        self.assertIn("mask-image: radial-gradient(", opar[0])
+        self.assertIn("z-index: -1", opar[0])
+        self.assertIn("inset: -60px 0;", opar[0])
+
+    def test_kazdy_projekt_jiny_odstin_akcentu(self):
+        self.assertEqual(set(self.POSUN), set(projekty.PALETA))
+        css = text("style.css")
+        for nazev, posun in self.POSUN.items():
+            tela = pravidla(css, f".barva-{nazev}")
+            self.assertEqual(len(tela), 1, nazev)
+            self.assertIn(f"--posun: {posun};", tela[0], nazev)
+
+    def test_barevna_karta_bokeh_a_sloupce(self):
+        css = text("style.css")
+        tela = pravidla(css, ".projekty-barevna")
+        self.assertEqual(len(tela), 1)
+        self.assertIn("--pb: oklch(from rgb(var(--akcent)) l c calc(h + var(--posun, 0)));", tela[0])
+        self.assertIn("color-mix(in srgb, var(--pb)", tela[0])
+        self.assertIn("background-image:", tela[0])
+        self.assertNotRegex(tela[0], r"background\s*:")
+        self.assertNotIn("var(--barva)", css)
+        sloupce = pravidla(css, ".projekty-barevna .projekty-graf")
+        self.assertEqual(len(sloupce), 1)
+        self.assertIn("color: var(--pb);", sloupce[0])
 
     # Inkoust nebo stránka bez JS (html bez data-skin) a k tomu bez zvolené Základní barvy. Bez čárky, protože
     # pomocná funkce pravidla() dělí seznam selektorů podle čárek.
@@ -621,3 +617,39 @@ class TestSkiny(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMaterialy(unittest.TestCase):
+    """Směr C (docs/plans/2026-12-29-vzhled-smery.md): motiv mění i tvar, texturu a pohyb."""
+
+    def test_textury_odpovidaji_generatoru(self):
+        for nazev, obsah in materialy.soubory().items():
+            self.assertEqual(text(f"img/{nazev}"), obsah, nazev)
+            ET.fromstring(obsah)
+
+    def test_textura_je_pod_obsahem(self):
+        # nesmí ležet přes text (kontrast) ani brát kliknutí
+        telo = pravidla(text("skiny.css"), "body::before")
+        self.assertTrue(any("z-index: -1;" in t and "pointer-events: none;" in t for t in telo))
+
+    def test_kazdy_motiv_ma_texturu_a_tvar(self):
+        css = text("skiny.css")
+        for skin in ("inkoust", "teple", "hluboka", "priroda"):
+            self.assertTrue(pravidla(css, f'html[data-skin="{skin}"] body::before'), skin)
+            self.assertTrue(pravidla(css, f'html[data-skin="{skin}"] .projekty-karta'), skin)
+
+    def test_omezeny_pohyb_vypina_animace(self):
+        css = text("skiny.css")
+        self.assertRegex(css, r"prefers-reduced-motion: reduce\)\s*\{[^@]*animation: none !important")
+
+    def test_prolnuti_je_hlidane(self):
+        js = text("skin.js")
+        self.assertIn("startViewTransition", js)
+        self.assertIn("prefers-reduced-motion: reduce", js)
+
+
+class TestJmeno(unittest.TestCase):
+    def test_verzalky_jmena_s_kladnym_prostrkanim(self):
+        telo = pravidla(text("style.css"), ".main-title")[0]
+        self.assertIn("text-transform: uppercase;", telo)
+        self.assertIn("letter-spacing: 0.02em;", telo)

@@ -136,6 +136,24 @@
     }
   }
 
+  // Nový vzhled se rozlije kruhem od místa kliknutí (klávesnicí od tlačítka Vzhled). Bez View Transitions
+  // nebo při omezeném pohybu se přepne hned.
+  var bod = null;
+  nabidka.addEventListener('pointerdown', function (e) { bod = [e.clientX, e.clientY]; });
+  nabidka.addEventListener('keydown', function () { bod = null; });
+
+  function prolni(zmen) {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return zmen();
+    var o = tlacitko.getBoundingClientRect();
+    var x = bod ? bod[0] : o.left + o.width / 2;
+    var y = bod ? bod[1] : o.top + o.height / 2;
+    document.startViewTransition(zmen).ready.then(function () {
+      var r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      koren.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] },
+        { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+    }).catch(function () { /* přerušený přechod: stav už je přepnutý */ });
+  }
+
   pouzij();
   tmavySystem.addEventListener('change', pouzij);
   obal.hidden = false;
@@ -160,7 +178,7 @@
     s[klic] = e.target.value;
     s = stav({ skin: s.skin, rezim: s.volba, akcent: s.akcent, pozadi: s.pozadi });
     uloz(e.target.name, e.target.name === 'rezim' ? s.volba : s[klic]);
-    pouzij();
+    prolni(pouzij);
   });
 
   document.addEventListener('click', function (e) {

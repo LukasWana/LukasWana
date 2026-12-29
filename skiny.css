@@ -217,3 +217,109 @@
         radial-gradient(ellipse 85% 80% at 50% 45%, transparent 60%, rgba(0, 0, 0, .25) 100%),
         linear-gradient(var(--papir-ton), var(--papir-ton));
 }
+
+/* ===== Materiály (docs/plans/2026-12-29-vzhled-smery.md, směr C): motiv mění i tvar, texturu a pohyb =====
+   Textura leží pod obsahem (z-index -1), takže nebere text na kontrastu ani kliknutí. Barví ji role motivu a
+   tvar dává maska z tools/materialy.py, takže drží se Základní barvou i v tmavém režimu. */
+body::before {
+    content: '';
+    position: fixed;
+    inset: -10vmax;
+    z-index: -1;
+    pointer-events: none;
+}
+
+html .projekty-karta {
+    transition: background-color .2s, border-radius .4s, transform .3s, box-shadow .3s;
+}
+
+html .projekty-karta:hover {
+    transform: translateY(-4px);
+}
+
+/* Inkoust: tah tuše na papíře, ostré hrany, plný stín; bez barev */
+html[data-skin="inkoust"] body::before {
+    background: var(--inkoust);
+    opacity: .045;
+    -webkit-mask: url('img/tus.svg') center / 100% 100%;
+            mask: url('img/tus.svg') center / 100% 100%;
+}
+
+html[data-skin="inkoust"] .projekty-karta {
+    border: 1.5px solid var(--inkoust);
+    border-radius: 2px;
+    box-shadow: 4px 5px 0 var(--inkoust);
+}
+
+html[data-skin="inkoust"] .projekty-karta:hover {
+    box-shadow: 7px 9px 0 var(--inkoust);
+}
+
+/* Veselé: velké oblé tvary, plující barevné skvrny */
+html[data-skin="teple"] body::before {
+    background:
+        radial-gradient(circle at 16% 22%, rgba(var(--akcent), .30) 0 7%, transparent 17%),
+        radial-gradient(circle at 82% 34%, rgba(var(--akcent-3), .36) 0 8%, transparent 18%),
+        radial-gradient(circle at 30% 82%, rgba(var(--akcent-2), .30) 0 9%, transparent 20%),
+        radial-gradient(circle at 74% 86%, rgba(var(--akcent), .22) 0 6%, transparent 15%);
+    animation: skvrny 18s ease-in-out infinite alternate;
+}
+
+html[data-skin="teple"] .projekty-karta {
+    border-radius: 34px;
+    box-shadow: 0 14px 34px rgba(var(--akcent-2), .16);
+}
+
+/* Voda: skleněné karty, odlesky na hladině */
+html[data-skin="hluboka"] body::before {
+    background: rgb(var(--akcent-2));
+    opacity: .2;
+    -webkit-mask: url('img/hladina.svg') center / 100% 100%;
+            mask: url('img/hladina.svg') center / 100% 100%;
+    animation: hladina 22s ease-in-out infinite alternate;
+}
+
+html[data-skin="hluboka"] .projekty-karta {
+    border: 1px solid rgba(var(--akcent), .35);
+    border-radius: 18px;
+    box-shadow: 0 12px 30px rgba(var(--akcent-2), .14);
+    -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+}
+
+/* Starší projekty mají vlastní plochu; skleněné jsou jen ostatní karty */
+html[data-skin="hluboka"] .projekty-karta:not(.projekty-archiv *) {
+    background-color: color-mix(in srgb, var(--plocha) 62%, transparent);
+}
+
+/* Příroda: organický tvar, stíny listí ve větru */
+html[data-skin="priroda"] body::before {
+    background: rgb(var(--akcent));
+    opacity: .24;
+    filter: blur(9px);
+    -webkit-mask: url('img/listi.svg') center / 100% 100%;
+            mask: url('img/listi.svg') center / 100% 100%;
+    transform-origin: 100% 0;
+    animation: vitr 9s ease-in-out infinite alternate;
+}
+
+html[data-skin="priroda"] .projekty-karta {
+    border-radius: 30px 6px 30px 6px;
+}
+
+/* Kruhové prolnutí při změně vzhledu (skin.js, prolni) */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+@keyframes skvrny { to { transform: translate(3vmax, -4vmax) scale(1.08); } }
+@keyframes hladina { to { transform: translate(4vmax, 2.5vmax) scale(1.05); } }
+@keyframes vitr { to { transform: rotate(1.6deg) translate(-8px, 6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+    body::before { animation: none !important; }
+    html .projekty-karta { transition: none; }
+    html .projekty-karta:hover { transform: none; }
+}
