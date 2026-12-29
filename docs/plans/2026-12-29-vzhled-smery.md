@@ -3,8 +3,8 @@
 Zadání (29. 12.): „najdi nejlepší příklady pro theme na webech a vylepši současné theme, ať jsou úplně ty nejlepší“.
 
 ## Stav
-- **Směr C zapracován** (uživatel 29. 12.: „souhlasim“ s doporučením „C, jemně“). Commit lokálně, **nepushnuto,
-  na webu ještě není** — čeká se na souhlas s pushem.
+- **Směr C je živě** na https://lukaswana.kolodej.date/ (push schválen 29. 12. „ok“, Action success, 7 souborů
+  na webu shodných md5 s HEAD `1d5f652`).
 - Obsah: materiály motivů (`skiny.css` konec, masky `img/{tus,hladina,listi}.svg` z `tools/materialy.py`), textura
   leží **pod obsahem** (v náhledu ležela přes něj; změněno kvůli kontrastu), kruhové prolnutí (`skin.js` `prolni`),
   Tasky 4, 5, 7, 8 ze `2026-10-11-skiny-zuzeni.md`. Testy 114 Python + 20 JS zelených.
@@ -29,16 +29,15 @@ Zadání (29. 12.): „najdi nejlepší příklady pro theme na webech a vylepš
 ## Předávka
 
 ```
-Skills: superpowers:verification-before-completion (po pushi ověřit živý web).
+Skills: superpowers:systematic-debugging (jen když se ve vzhledu něco rozbije).
 
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vzhled-smery.md (Stav, Rozhodnutí).
 
-1. Vzhled C je commitnutý, nepushnutý. Push jen po schválení; pak počkat na Action a na sync na serveru (:17) a ověřit
-   https://lukaswana.kolodej.date/ (style.css, skiny.css, img/listi.svg).
+1. Vzhled C je živě (Stav). Commit s touto předávkou je jen lokální (docs, na web se nenasazují).
 2. Nechat uživatele projít motivy a doladit sílu textur (opacity u body::before na konci skiny.css).
 3. Z předávky 2026-12-29-vyber-design.md: zeptat se, jestli hlášky editoru viděl(a) správně; běží-li editor
    na portu 30020, neukončovat (po změně tools/vyber.py restart).
-4. Uložení z editoru webu pushne i tyto lokální commity (= vzhled se dostane na web).
+4. Server náhledu je zastavený, port 30021 volný.
 5. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 
 Push = živý web, jen po schválení uživatele.
