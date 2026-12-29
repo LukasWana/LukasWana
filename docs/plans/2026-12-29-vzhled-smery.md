@@ -10,7 +10,9 @@ Zadání (29. 12.): „najdi nejlepší příklady pro theme na webech a vylepš
 - **B Denní světlo:** A + barva a směr světla podle hodin (svítání, den, západ, noc).
 - **C Materiály:** A + motiv mění tvar, texturu a pohyb (Inkoust tuš, Veselé skvrny, Voda sklo a odlesky, Příroda stíny listí).
 - Doporučení Claude: C, jemně; výchozí Inkoust zůstává černobílý.
-- Neověřeno: vlastní animace prolnutí okem, tmavé B a tmavé C u Veselého a Vody, mobil, kontrast textu pod vrstvou světla.
+- Ověřeno v Chromu: Starší projekty v C (Inkoust, Voda) čitelné, v B je výchozí Inkoust bez barvy, C na šířce 400 px,
+  prolnutí se spustí (`::view-transition-new(root)`), konzole bez chyb. 108 Python + 20 JS zelených.
+- Neověřeno: vzhled prolnutí okem, tmavé C u Veselého a Vody, telefon, měřený kontrast textu pod vrstvou světla.
 - Po výběru: návrh → úpravy `style.css` / `skiny.css` s testy (dnes 108 Python zelených), Tasky 7 a 8 ze zúžení, port 30021 uvolnit.
 
 ## Zjištěno cestou
@@ -32,7 +34,10 @@ Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2
 
 1. Získat od uživatele výběr směru A / B / C (náhled: python docs/plans/nahled-vzhledu/server.py, port 30021).
 2. Zeptat se na github.io/web: vrací 404, Pages na repu web jsou vypnuté. Bez souhlasu nezapínat.
-3. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
+3. Z předávky 2026-12-29-vyber-design.md: zeptat se, jestli hlášky editoru viděl(a) správně; běží-li editor
+   na portu 30020, neukončovat (po změně tools/vyber.py restart).
+4. Lokální commity nejsou pushnuté; odejdou i dalším uložením z editoru (včetně souborů náhledu, docs se nenasazují).
+5. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 
 Push = živý web, jen po schválení uživatele.
 ```

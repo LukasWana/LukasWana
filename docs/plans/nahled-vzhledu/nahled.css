@@ -54,13 +54,16 @@ html[data-cas="den"]{--uhel:118deg;--slunce:255,236,190;--stin:110,120,140}
 html[data-cas="zapad"]{--uhel:96deg;--slunce:255,130,40;--stin:130,70,130}
 html[data-cas="noc"]{--uhel:140deg;--slunce:90,130,255;--stin:30,40,90}
 
+/* výchozí černobílý Inkoust zůstává bez barevného světla */
+html[data-smer="b"][data-skin="inkoust"]:not([data-akcent]) #svetlo{filter:blur(14px) grayscale(1)}
+
 /* ===== C: materiály — motiv mění i tvar, texturu a pohyb, nejen barvu ===== */
 html[data-smer="c"] .projekty-karta{transition:border-radius .4s,transform .3s,box-shadow .3s}
 html[data-smer="c"] .projekty-karta:hover{transform:translateY(-4px)}
 
 /* Inkoust: papír washi, hrany jako tažené štětcem, bez barev */
 html[data-smer="c"][data-skin="inkoust"] .projekty-karta{border-radius:2px;border:1.5px solid var(--inkoust);
-  box-shadow:4px 5px 0 var(--inkoust);background-color:var(--pozadi)}
+  box-shadow:4px 5px 0 var(--inkoust)}
 html[data-smer="c"][data-skin="inkoust"] .projekty-karta:hover{box-shadow:7px 9px 0 var(--inkoust)}
 html[data-smer="c"][data-skin="inkoust"] #svetlo{display:block;mix-blend-mode:multiply;opacity:.13;
   background:center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 1000' preserveAspectRatio='none'%3E%3Cfilter id='f'%3E%3CfeTurbulence baseFrequency='.008 .35' numOctaves='2' seed='7' /%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .4 0 0 0 0 .4 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='1400' height='1000' filter='url(%23f)'/%3E%3C/svg%3E")}
@@ -76,12 +79,14 @@ html[data-smer="c"][data-skin="teple"] #svetlo{display:block;mix-blend-mode:mult
   animation:pluj 18s ease-in-out infinite alternate}
 
 /* Voda: skleněné karty, odlesky na hladině */
-html[data-smer="c"][data-skin="hluboka"] .projekty-karta{border-radius:18px;background-color:color-mix(in srgb,var(--plocha) 62%,transparent);
+html[data-smer="c"][data-skin="hluboka"] .projekty-karta{border-radius:18px;
   border:1px solid rgba(var(--akcent),.35);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 30px rgba(var(--akcent-2),.14)}
 html[data-smer="c"][data-skin="hluboka"] #svetlo{display:block;mix-blend-mode:multiply;opacity:.2;
   background:center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 1000' preserveAspectRatio='none'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='.006 .014' numOctaves='2' seed='4' /%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .55 0 0 0 0 .75 -4 0 0 0 1'/%3E%3C/filter%3E%3Crect width='1400' height='1000' filter='url(%23f)'/%3E%3C/svg%3E");
   animation:vlni 22s ease-in-out infinite alternate}
 html[data-smer="c"][data-skin="hluboka"][data-rezim="tmavy"] #svetlo{mix-blend-mode:screen;opacity:.14}
+
+html[data-smer="c"][data-skin="hluboka"] .projekty-karta:not(.projekty-archiv *){background-color:color-mix(in srgb,var(--plocha) 62%,transparent)}
 
 /* Příroda: organický tvar, stíny listí ve slunci */
 html[data-smer="c"][data-skin="priroda"] .projekty-karta{border-radius:30px 6px 30px 6px}
