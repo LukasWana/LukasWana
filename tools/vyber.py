@@ -154,13 +154,49 @@ def pockat_na_nasazeni(koren):
 
 
 def pregenerovat():
-    """Hned spustí na serveru totéž, co jinak běží cronem jednou za hodinu, a nečeká na konec (přes 6 minut)."""
+    """Spustí na serveru totéž, co jinak běží cronem jednou za hodinu, a počká na konec (přes 6 minut)."""
     beh = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "asus-server",
                           "nohup flock /tmp/lukaswana-web.lock sh lukaswana-web/zdroj/tools/sync.sh"
-                          " >/dev/null 2>&1 </dev/null &"],
-                         capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+                          " >/dev/null 2>&1 </dev/null"],
+                         capture_output=True, encoding="utf-8", errors="replace", timeout=900)
     if beh.returncode:
         raise RuntimeError(beh.stderr.strip()[-300:] or "server hlásí chybu (kód %d)" % beh.returncode)
+
+
+class Prepocet:
+    """Přepočet na serveru ve vlastním vlákně, aby na něj ukládání nečekalo a stránka se mohla ptát na stav."""
+    def __init__(self):
+        self.zamek = threading.Lock()
+        self.bezicich, self.od, self.chyba = 0, 0.0, ""
+
+    def spust(self):
+        with self.zamek:
+            if not self.bezicich:
+                self.od = time.time()
+            self.bezicich, self.chyba = self.bezicich + 1, ""
+        vlakno = threading.Thread(target=self._beh, daemon=True)
+        vlakno.start()
+        return vlakno
+
+    def _beh(self):
+        chyba = ""
+        try:
+            pregenerovat()
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            chyba = str(e)
+        with self.zamek:
+            self.bezicich, self.chyba = self.bezicich - 1, chyba
+
+    def stav(self):
+        with self.zamek:
+            return {"prepocet": self.bezicich > 0, "chyba": self.chyba,
+                    "sekund": int(time.time() - self.od) if self.bezicich else 0}
+
+
+def neodeslane(koren):
+    """Liší se uložený výběr nebo skin od toho, co je na GitHubu? Pak musí jít uložit i beze změny na stránce."""
+    return subprocess.run(["git", "-C", str(koren), "diff", "--quiet", "origin/main", "--", "projekty.json",
+                           "index.html"], capture_output=True, timeout=30).returncode != 0
 
 
 def seznam_rep(skryt):
@@ -191,6 +227,7 @@ def stranka(data):
 class Obsluha(BaseHTTPRequestHandler):
     repa, zive = [], {}
     zamek = threading.Lock()   # dvě uložení najednou by se v gitu srazila
+    prepocet, krok = Prepocet(), ""
 
     def odpovez(self, kod, typ, telo):
         self.send_response(kod)
@@ -210,8 +247,12 @@ class Obsluha(BaseHTTPRequestHandler):
         if self.path == "/":
             data = data_editoru(nacti_nastaveni(), self.zive, self.repa)
             data["skin"] = precti_skin((projekty.KOREN / "index.html").read_text(encoding="utf-8"))
+            data["neodeslano"] = neodeslane(projekty.KOREN)
             html = stranka(data)
             return self.odpovez(200, "text/html", html.encode("utf-8"))
+        if self.path == "/stav":
+            stav = dict(self.prepocet.stav(), krok=self.krok)
+            return self.odpovez(200, "application/json", json.dumps(stav, ensure_ascii=False).encode("utf-8"))
         soubor = projekty.KOREN / self.path[1:]
         if self.path in SOUBORY and soubor.is_file():
             return self.odpovez(200, SOUBORY[self.path], soubor.read_bytes())
@@ -234,18 +275,22 @@ class Obsluha(BaseHTTPRequestHandler):
                 zapis(novy)
                 vysledek = {}
                 try:
+                    Obsluha.krok = "Odesílám na GitHub…"
                     odeslat(projekty.KOREN)
                 except (RuntimeError, OSError, subprocess.SubprocessError) as chyba:
                     vysledek = {"neodeslano": str(chyba)}
                 else:
                     try:
+                        Obsluha.krok = "Čekám, až se web nasadí…"
                         pockat_na_nasazeni(projekty.KOREN)
-                        pregenerovat()
+                        self.prepocet.spust()
                     except (RuntimeError, OSError, subprocess.SubprocessError) as chyba:
                         vysledek = {"nevygenerovano": str(chyba)}
         except (ValueError, KeyError, TypeError, OSError) as chyba:
+            Obsluha.krok = ""
             telo = json.dumps({"chyba": str(chyba)}, ensure_ascii=False).encode("utf-8")
             return self.odpovez(400, "application/json", telo)
+        Obsluha.krok = ""
         self.odpovez(200, "application/json", json.dumps(vysledek, ensure_ascii=False).encode("utf-8"))
 
     def log_message(self, *args):

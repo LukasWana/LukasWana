@@ -2,6 +2,7 @@ import datetime as dt
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -88,6 +89,17 @@ class Odeslani(unittest.TestCase):
         self.assertEqual(self.git(self.vzdaleny, "show", "main:projekty.json"), '{"a": 1}')
         self.assertEqual(self.git(self.vzdaleny, "show", "main:jiny.txt"), "a")
 
+    def test_pozna_neodeslany_vyber(self):
+        self.assertFalse(v.neodeslane(self.klon))
+        (self.klon / "jiny.txt").write_text("rozdelane", encoding="utf-8")
+        self.assertFalse(v.neodeslane(self.klon))
+        (self.klon / "projekty.json").write_text('{"a": 1}', encoding="utf-8")
+        self.assertTrue(v.neodeslane(self.klon))
+        self.git(self.klon, "commit", "-q", "-m", "vyber", "--", "projekty.json")
+        self.assertTrue(v.neodeslane(self.klon))
+        v.odeslat(self.klon)
+        self.assertFalse(v.neodeslane(self.klon))
+
     def test_beze_zmeny_nespadne(self):
         v.odeslat(self.klon)
 
@@ -116,9 +128,9 @@ class Pregenerovani(unittest.TestCase):
         prikaz = beh.call_args[0][0]
         self.assertEqual((prikaz[0], prikaz[-2]), ("ssh", "asus-server"))
         self.assertIn("tools/sync.sh", prikaz[-1])
-        # trvá přes 6 minut: nečekat na něj, jinak prohlížeč ohlásí „Failed to fetch“
+        # nohup: zavření editoru nesmí přepočet na serveru zabít; bez „&“, aby bylo vidět, kdy skončil
         self.assertTrue(prikaz[-1].startswith("nohup flock /tmp/lukaswana-web.lock "))
-        self.assertTrue(prikaz[-1].endswith(">/dev/null 2>&1 </dev/null &"))
+        self.assertTrue(prikaz[-1].endswith(">/dev/null 2>&1 </dev/null"))
 
     def test_chyba_serveru_se_ohlasi(self):
         with mock.patch.object(v.subprocess, "run", return_value=mock.Mock(returncode=1, stderr="")):
@@ -143,3 +155,31 @@ class VychoziSkin(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Prubeh(unittest.TestCase):
+    """Stav přepočtu, na který se ptá stránka editoru."""
+    def dobehni(self, vysledek):
+        pust = threading.Event()
+
+        def pregenerovat():
+            pust.wait(5)
+            if vysledek:
+                raise vysledek
+
+        p = v.Prepocet()
+        with mock.patch.object(v, "pregenerovat", pregenerovat):
+            vlakno = p.spust()
+            behem = p.stav()
+            pust.set()
+            vlakno.join(5)
+        return behem, p.stav()
+
+    def test_bezi_a_skonci(self):
+        behem, po = self.dobehni(None)
+        self.assertTrue(behem["prepocet"])
+        self.assertEqual((po["prepocet"], po["chyba"]), (False, ""))
+
+    def test_chyba_se_uchova(self):
+        po = self.dobehni(RuntimeError("server nedostupný"))[1]
+        self.assertEqual((po["prepocet"], po["chyba"]), (False, "server nedostupný"))

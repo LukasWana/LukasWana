@@ -6,6 +6,9 @@
 body{padding-bottom:80px}
 .e-hlaska{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:60;background:#ffb300;color:#111;font:600 17px system-ui,sans-serif;padding:14px 22px;border-radius:10px;box-shadow:0 8px 30px #0008;text-align:center;width:max-content;max-width:92vw}
 .e-hlaska.e-ok{background:#1e7d32;color:#fff}
+.e-hlaska.e-beh::before{content:"";display:inline-block;width:16px;height:16px;margin-right:10px;vertical-align:-3px;border:3px solid #1113;border-top-color:#111;border-radius:50%;animation:e-toc 1s linear infinite}
+@keyframes e-toc{to{transform:rotate(360deg)}}
+.e-lista button[hidden]{display:none}
 .e-obal{position:relative}
 .e-obal>.projekty-karta{height:100%}
 .e-nastroje{position:absolute;top:-14px;right:8px;z-index:20;display:flex;gap:4px}
@@ -72,6 +75,7 @@ dialog label{display:block;margin:10px 0 4px}
     $('projekty-samostatne').innerHTML = ''; $('projekty-samostatne').appendChild(box);
     $('projekty-archiv-pocet').textContent = DATA.starsi.length;
     mrizka($('projekty-starsi-grid'), DATA.starsi);
+    obnovTlacitko();
   }
   // Projekt, který už v některé sekci je, se v nabídkách neukazuje.
   function obsazene() {
@@ -142,31 +146,78 @@ dialog label{display:block;margin:10px 0 4px}
   DATA.skiny.forEach(function (s) { var o = el('option', '', s[1]); o.value = s[0]; vyberSkinu.appendChild(o); });
   vyberSkinu.value = DATA.skin;
   // náhled: stránka editoru se rovnou přebarví
-  vyberSkinu.onchange = function () { DATA.skin = document.documentElement.dataset.skin = vyberSkinu.value; };
+  vyberSkinu.onchange = function () { DATA.skin = document.documentElement.dataset.skin = vyberSkinu.value; obnovTlacitko(); };
   document.documentElement.dataset.skin = DATA.skin;
   $('e-zavrit').onclick = function () { $('e-vyber').close(); };
   $('e-zrusit').onclick = function () { $('e-uprava').close(); vrat(); };
   $('e-uprava').addEventListener('cancel', vrat);
-  var casovac;
-  function hlaska(text, dobre) {
+  // Hláška dole zůstává, dokud ji uživatel neodklikne; běžící činnost má kolečko a čas.
+  var hodiny, dotaz;
+  function hlaska(text, trida) {
     var h = $('e-hlaska');
-    h.textContent = text; h.className = 'e-hlaska' + (dobre ? ' e-ok' : ''); h.hidden = false;
-    clearTimeout(casovac); casovac = setTimeout(function () { h.hidden = true; }, 8000);
+    clearInterval(hodiny);
+    h.textContent = text; h.className = 'e-hlaska' + (trida ? ' ' + trida : ''); h.hidden = false;
   }
+  function prubeh(text, od) {
+    function tik() {
+      var s = Math.max(0, Math.floor((Date.now() - od) / 1000));
+      hlaska(text + ' ' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2), 'e-beh');
+      hodiny = setInterval(tik, 1000);
+    }
+    tik();
+  }
+  $('e-hlaska').onclick = function () { if (!this.classList.contains('e-beh')) this.hidden = true; };
+  function stav() { return fetch('stav').then(function (r) { return r.json(); }); }
+  var PREPOCET = 'Uloženo. Server přepočítává karty, trvá to asi 7 minut…';
+  function sledujPrepocet(od) {
+    clearTimeout(dotaz);
+    prubeh(PREPOCET, od);
+    function zeptej() {
+      stav().then(function (s) {
+        if (ukladam) return;
+        if (s.prepocet) { dotaz = setTimeout(zeptej, 5000); return; }
+        if (s.chyba) hlaska('Uloženo, ale přepočet na serveru selhal: ' + s.chyba + ' (zkusí to sám do hodiny).');
+        else hlaska('✓ Hotovo, karty jsou na webu přepočítané (obnov stránku webu).', 'e-ok');
+      }, function () { hlaska('Editor neběží, takže nevím, jestli už server dopočítal.'); });
+    }
+    dotaz = setTimeout(zeptej, 5000);
+  }
+  // „Uložit na web“ je vidět, jen když je co uložit.
+  function telo() {
+    return JSON.stringify({pracuju: DATA.pracuju, starsi: DATA.starsi, box: {aplikace: DATA.box.aplikace}, skin: DATA.skin});
+  }
+  // prázdný popis nebo seznam, který vznikne jen otevřením ✎, není změna
+  function otisk(text) {
+    return JSON.stringify(JSON.parse(text), function (k, v) { return v === '' || (Array.isArray(v) && !v.length) ? undefined : v; });
+  }
+  function obnovTlacitko() { $('e-ulozit').hidden = !ukladam && !ceka && otisk(telo()) === ulozeno; }
   $('e-ulozit').onclick = function () {
-    var b = $('e-ulozit'); b.disabled = true; b.textContent = 'Ukládám na web, může to trvat pár minut…';
-    fetch('ulozit', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({pracuju: DATA.pracuju, starsi: DATA.starsi, box: {aplikace: DATA.box.aplikace}, skin: DATA.skin})})
+    var b = $('e-ulozit'), odeslane = telo(), od = Date.now(), krok = 'Ukládám…';
+    ukladam = true; b.disabled = true; b.textContent = 'Ukládám…';
+    clearTimeout(dotaz);
+    prubeh(krok, od);
+    var kroky = setInterval(function () {
+      stav().then(function (s) { if (ukladam && s.krok && s.krok !== krok) prubeh(krok = s.krok, od); }, function () {});
+    }, 1500);
+    function konec() { clearInterval(kroky); ukladam = false; b.disabled = false; b.textContent = 'Uložit na web'; obnovTlacitko(); }
+    fetch('ulozit', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: odeslane})
       .then(function (r) { return r.json().then(function (o) { if (!r.ok) throw new Error(o.chyba || r.status); return o; }); })
       .then(function (o) {
-        if (o.neodeslano) hlaska('Uloženo v počítači, ale NEODESLÁNO na web: ' + o.neodeslano, false);
-        else if (o.nevygenerovano) hlaska('Odesláno, ale přepočet na serveru se nespustil: ' + o.nevygenerovano + ' (zkusí to sám do hodiny).', false);
-        else hlaska('✓ Uloženo. Na lukaswana.kolodej.date se karty přepočítají asi do 7 minut.', true);
+        ceka = !!(o.neodeslano || o.nevygenerovano);
+        if (!o.neodeslano) ulozeno = otisk(odeslane);
+        konec();
+        if (o.neodeslano) hlaska('Uloženo v počítači, ale NEODESLÁNO na web: ' + o.neodeslano);
+        else if (o.nevygenerovano) hlaska('Odesláno, ale přepočet na serveru se nespustil: ' + o.nevygenerovano + ' (zkusí to sám do hodiny).');
+        else sledujPrepocet(Date.now());
       })
-      .catch(function (e) { hlaska('NEULOŽENO: ' + e.message, false); })
-      .then(function () { b.disabled = false; b.textContent = 'Uložit na web'; });
+      .catch(function (e) {
+        konec();
+        hlaska('NEULOŽENO: ' + (e instanceof TypeError ? 'editor neběží. Spusť „Editor webu“ na ploše a klikni znovu, stránku neobnovuj.' : e.message));
+      });
   };
   document.querySelector('.projekty-section').addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); });
+  var ukladam = false, ceka = DATA.neodeslano, ulozeno = otisk(telo());
   vykresli();
+  stav().then(function (s) { if (s.prepocet) sledujPrepocet(Date.now() - s.sekund * 1000); }, function () {});
 })();
 </script>

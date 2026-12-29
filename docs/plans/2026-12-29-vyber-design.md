@@ -62,8 +62,12 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
   stránku otevřenou. Editor pro uživatele spouštět odpojeně (`Start-Process`) a neukončovat ho bez jeho pokynu.
 
 - První skutečné uložení z tlačítka (29. 12., commit adf61dd) prošlo: Action i přepočet na serveru (20:37:41 až 20:44:18).
-  Přepočet trvá přes 6 minut, editor ho proto jen spouští na pozadí (`nohup flock`, zámek jako cron).
+  Přepočet trvá přes 6 minut, editor ho proto spouští ve vlastním vlákně (`nohup flock`, zámek jako cron).
 - Editor má nadpis „Editor Lukáš Wana“.
+
+- Požadavek uživatele: stránka ukazuje, že se něco děje (kolečko, krok, čas; `GET /stav`), a „Uložit na web“ je vidět
+  jen při změně nebo když se uložený výběr liší od `origin/main`. Ověřeno testy a headless Chrome se zaslepeným
+  serverem; skutečné uložení s novým ukazatelem zatím neproběhlo.
 
 ## Předávka
 
@@ -71,6 +75,6 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav, Doplněno).
 
 1. Editor: tools/editor.cmd (zástupce „Editor webu“ na ploše ROG); běží-li na 30020, neukončovat.
-   Uložení ověřeno celé. Nepushnuté commity (git status -sb) odejdou dalším uložením; jiný push jen po schválení.
+   Uložení ověřeno celé. Nepushnuté commity (git status -sb) odejdou dalším uložením (tlačítko je vidět jen při změně); jiný push jen po schválení.
 2. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 ```
