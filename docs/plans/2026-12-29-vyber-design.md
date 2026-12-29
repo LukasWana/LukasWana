@@ -18,8 +18,11 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
   Aplikace boxu dostanou volitelné `repo`. Editor zachová, co needituje (`repa`, `web`, `odkazy`, `barva`, `automaty`).
 - `sestav`: je-li `na_cem_pracuju`, karty jsou přesně z něj (i bez práce za 12 týdnů); `max_aktivnich` a `doplnit`
   se pro ně nepoužijí. Bez klíče staré chování. `projekty.js` beze změny.
-- Počáteční výběr = co je dnes na webu (EmailRator, Gramps, WanGP_SD_wholepipeline, whisper-sk-transcriber,
-  NakupUX, meditation-app), aby první push nic nezměnil. Na to test.
+- Počáteční výběr = co je právě na **živém** webu (`https://lukaswana.github.io/web/data/projekty.generated.json`,
+  29. 12. večer: 8 karet), aby první push nic nezměnil. Na to test. `data/` v tomto repu je zastaralá, nepoužívat.
+- **Vzhled editoru (požadavek uživatele 29. 12., tabulka i jiné rozložení odmítnuty):** stejné rozložení jako web
+  (`style.css`, `skiny.css`, `karta` a `boxSamostatny` z `projekty.js`), navíc na kartě ✎ ← ✕, dlaždice
+  „+ Přidat projekt“ s hledáním a dole lišta s „Uložit“. Žádné tabulky ani technické pojmy.
 - Šest dnešních aplikací boxu nemá vazbu na repo: zůstanou jako nenavázané položky, navázat jde v editoru (neodhadovat).
 - Zaškrtnuté repo bez commitu nebo uvedené v `skryt.txt` na serveru se neukáže; editor na to upozorní textem.
 - `deploy.yml` už vyřazuje `tools` i `projekty.json`, stránka se na web nedostane.
@@ -38,8 +41,8 @@ Skills: superpowers:writing-plans, superpowers:test-driven-development.
 
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Návrh: docs/plans/2026-12-29-vyber-design.md.
 
-1. Nejdřív s uživatelem potvrdit „Návrh“ a „K potvrzení“ (jména asus-server-* rep ve veřejném projekty.json).
-   Náhled stránky ukazovat obrazem (HTML), ne popisem.
+1. Nejdřív s uživatelem potvrdit nový náhled (rozložení jako web) a „K potvrzení“ (jména asus-server-* rep
+   ve veřejném projekty.json). Náhled ukazovat obrazem, ne popisem.
 2. Potom implementovat: tools/vyber.py, úprava sestav v tools/projekty.py, testy.
 3. Doména lukaswana.kolodej.date je živá (docs/plans/2026-12-29-domena.md), nic k řešení.
 4. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
