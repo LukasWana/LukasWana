@@ -66,7 +66,7 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 ```
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav, Doplněno).
 
-1. Editor: python tools/vyber.py (běží-li na 30020, neukončovat). Zjistit, jestli „Uložit na web“ prošlo celé (web lukaswana.kolodej.date).
+1. Editor: tools/editor.cmd (zástupce „Editor webu“ na ploše ROG); běží-li na 30020, neukončovat. Zjistit, jestli „Uložit na web“ prošlo celé (web lukaswana.kolodej.date).
    Lokální commity odejdou prvním kliknutím (git status -sb); jiný push jen po schválení.
 2. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 ```
