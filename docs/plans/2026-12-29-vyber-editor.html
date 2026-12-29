@@ -35,6 +35,7 @@ dialog label{display:block;margin:10px 0 4px}
 <script>
 (function () {
   var DATA = __DATA__, W = module.exports, dnes = new Date();
+  DATA.repa.sort(function (a, b) { return a.nazev.localeCompare(b.nazev, 'cs', {sensitivity: 'base'}); });
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, trida, text) { var e = document.createElement(tag); if (trida) e.className = trida; if (text) e.textContent = text; return e; }
   function zHtml(h) { var t = el('template'); t.innerHTML = h; return t.content.firstChild; }
