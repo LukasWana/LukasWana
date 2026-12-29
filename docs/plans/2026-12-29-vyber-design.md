@@ -46,15 +46,17 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 - Ověřeno: `pytest -q tests` 97 passed, `node --test tests/*.js` 19 pass; v headless Chrome spojení 8→7, Zrušit
   zpět na 8, Uložit zapsalo spojenou kartu; uložení beze změny dalo z generátoru stejné názvy, barvy a aplikace
   jako živý web. Testovací zápisy do `projekty.json` vráceny.
-- Otevřené: push (jen po schválení). Nevyzkoušeno uživatelem.
+- Doplněno: nabídky ukazují jen volné projekty (spojit dvě karty = jednu nejdřív ✕); „Uložit na web“ commitne
+  `projekty.json` a pushne `main` (pokyn uživatele 29. 12.), tedy i dřívější neodeslané commity. `pytest` 100 passed.
+- Uživatel už výběr jednou uložil (commitnutý lokálně).
 
 ## Předávka
 
 ```
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav).
 
-1. Editor výběru je hotový a lokálně commitnutý: python tools/vyber.py. Zjistit, jak se uživateli používá.
-2. Po schválení push (= živý web). Když uživatel uložil výběr, commitnout i projekty.json.
-   Po pushi server přegeneruje data cronem v :17; ověřit na webu.
+1. Editor: python tools/vyber.py, tlačítko „Uložit na web“ commitne a pushne. Zjistit, jestli to uživateli prošlo
+   (git status -sb, web po cronu v :17).
+2. Jiný push než tlačítkem jen po schválení uživatele.
 3. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 ```

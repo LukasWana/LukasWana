@@ -1,9 +1,10 @@
 """Lokální stránka pro výběr projektů na web. Spuštění: python tools/vyber.py
-Poslouchá jen na 127.0.0.1, zapisuje jen projekty.json. Návrh: docs/plans/2026-12-29-vyber-design.md"""
+Poslouchá jen na 127.0.0.1, zapisuje projekty.json a po uložení ho commitne a pushne. Návrh: docs/plans/2026-12-29-vyber-design.md"""
 import json
 import os
 import subprocess
 import sys
+import threading
 import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -83,6 +84,22 @@ def zapis(nastaveni):
     os.replace(docasny, projekty.NASTAVENI)
 
 
+def odeslat(koren):
+    """Commitne jen projekty.json a pushne main (s ním odejdou i dřívější neodeslané commity)."""
+    def git(*args, smi_selhat=False):
+        beh = subprocess.run(["git", "-C", str(koren), *args], capture_output=True, encoding="utf-8",
+                             errors="replace", timeout=90, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+        if beh.returncode and not smi_selhat:
+            raise RuntimeError(beh.stderr.strip()[-300:] or "git " + args[0] + " selhal")
+        return beh
+
+    if git("branch", "--show-current").stdout.strip() != "main":
+        raise RuntimeError("projekt není na větvi main")
+    if git("diff", "--quiet", "HEAD", "--", "projekty.json", smi_selhat=True).returncode:
+        git("commit", "-q", "-m", "Výběr projektů na web", "--", "projekty.json")
+    git("push", "-q", "origin", "main")
+
+
 def seznam_rep(skryt):
     token = subprocess.check_output(["gh", "auth", "token"], encoding="utf-8").strip()
     vse = projekty.api("/user/repos", token, {"affiliation": "owner", "per_page": 100})
@@ -110,6 +127,7 @@ def stranka(data):
 
 class Obsluha(BaseHTTPRequestHandler):
     repa, zive = [], {}
+    zamek = threading.Lock()   # dvě uložení najednou by se v gitu srazila
 
     def odpovez(self, kod, typ, telo):
         self.send_response(kod)
@@ -142,11 +160,17 @@ class Obsluha(BaseHTTPRequestHandler):
             return self.odpovez(403, "application/json", b"{}")
         try:
             data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            zapis(uloz_do_nastaveni(nacti_nastaveni(), data))
+            with self.zamek:
+                zapis(uloz_do_nastaveni(nacti_nastaveni(), data))
+                vysledek = {}
+                try:
+                    odeslat(projekty.KOREN)
+                except (RuntimeError, OSError, subprocess.SubprocessError) as chyba:
+                    vysledek = {"neodeslano": str(chyba)}
         except (ValueError, KeyError, TypeError, OSError) as chyba:
             telo = json.dumps({"chyba": str(chyba)}, ensure_ascii=False).encode("utf-8")
             return self.odpovez(400, "application/json", telo)
-        self.odpovez(200, "application/json", b"{}")
+        self.odpovez(200, "application/json", json.dumps(vysledek, ensure_ascii=False).encode("utf-8"))
 
     def log_message(self, *args):
         pass

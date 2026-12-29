@@ -1,5 +1,7 @@
 import datetime as dt
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -54,6 +56,44 @@ class PrvniUlozeni(unittest.TestCase):
         nove = v.projekty.sestav(repa, v.uloz_do_nastaveni(NAST, stranka), set(), dnes)
         for klic in ("aktivni", "starsi", "samostatne"):
             self.assertEqual(nove[klic], stare[klic], klic)
+
+
+class Odeslani(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        koren = Path(self.tmp.name)
+        self.vzdaleny, self.klon = koren / "vzdaleny.git", koren / "klon"
+        self.git(koren, "init", "-q", "--bare", "-b", "main", str(self.vzdaleny))
+        self.git(koren, "clone", "-q", str(self.vzdaleny), str(self.klon))
+        for klic, hodnota in (("user.name", "t"), ("user.email", "t@t"), ("core.autocrlf", "false")):
+            self.git(self.klon, "config", klic, hodnota)
+        self.git(self.klon, "checkout", "-q", "-b", "main")
+        (self.klon / "projekty.json").write_text("{}", encoding="utf-8")
+        (self.klon / "jiny.txt").write_text("a", encoding="utf-8")
+        self.git(self.klon, "add", ".")
+        self.git(self.klon, "commit", "-q", "-m", "start")
+        self.git(self.klon, "push", "-q", "-u", "origin", "main")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def git(self, kde, *args):
+        return subprocess.run(["git", "-C", str(kde), *args], check=True, capture_output=True, encoding="utf-8").stdout
+
+    def test_odesle_jen_vyber(self):
+        (self.klon / "projekty.json").write_text('{"a": 1}', encoding="utf-8")
+        (self.klon / "jiny.txt").write_text("rozdelane", encoding="utf-8")
+        v.odeslat(self.klon)
+        self.assertEqual(self.git(self.vzdaleny, "show", "main:projekty.json"), '{"a": 1}')
+        self.assertEqual(self.git(self.vzdaleny, "show", "main:jiny.txt"), "a")
+
+    def test_beze_zmeny_nespadne(self):
+        v.odeslat(self.klon)
+
+    def test_jina_vetev_se_neodesila(self):
+        self.git(self.klon, "checkout", "-q", "-b", "pokus")
+        with self.assertRaises(RuntimeError):
+            v.odeslat(self.klon)
 
 
 if __name__ == "__main__":

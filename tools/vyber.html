@@ -26,7 +26,7 @@ dialog label{display:block;margin:10px 0 4px}
 .e-radek{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 </style>
 <div class="e-hlaska" id="e-hlaska" role="status" hidden></div>
-<div class="e-lista"><span id="e-info">Úprava webu: ✎ přepsat, ← posunout, ✕ odebrat </span><button id="e-ulozit">Uložit</button></div>
+<div class="e-lista"><span id="e-info">Úprava webu: ✎ přepsat, ← posunout, ✕ odebrat </span><button id="e-ulozit">Uložit na web</button></div>
 <dialog id="e-vyber"><h3>Vyber projekt</h3><input id="e-hledat" placeholder="Začni psát název…"><div id="e-seznam"></div>
 <div class="e-radek"><button id="e-zavrit">Zavřít</button></div></dialog>
 <dialog id="e-uprava"><h3>Text na kartě</h3><label>Název</label><input id="e-nazev"><label>Popis (jedna věta)</label><textarea id="e-popis" rows="3"></textarea>
@@ -144,13 +144,16 @@ dialog label{display:block;margin:10px 0 4px}
     clearTimeout(casovac); casovac = setTimeout(function () { h.hidden = true; }, 8000);
   }
   $('e-ulozit').onclick = function () {
-    var b = $('e-ulozit'); b.disabled = true; b.textContent = 'Ukládám…';
+    var b = $('e-ulozit'); b.disabled = true; b.textContent = 'Ukládám a odesílám…';
     fetch('ulozit', {method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({pracuju: DATA.pracuju, starsi: DATA.starsi, box: {aplikace: DATA.box.aplikace}})})
-      .then(function (r) { return r.json().then(function (o) { if (!r.ok) throw new Error(o.chyba || r.status); }); })
-      .then(function () { hlaska('✓ Uloženo v počítači. Na web se dostane po odeslání (push).', true); })
+      .then(function (r) { return r.json().then(function (o) { if (!r.ok) throw new Error(o.chyba || r.status); return o; }); })
+      .then(function (o) {
+        if (o.neodeslano) hlaska('Uloženo v počítači, ale NEODESLÁNO na web: ' + o.neodeslano, false);
+        else hlaska('✓ Uloženo a odesláno. Na webu se to ukáže do hodiny.', true);
+      })
       .catch(function (e) { hlaska('NEULOŽENO: ' + e.message, false); })
-      .then(function () { b.disabled = false; b.textContent = 'Uložit'; });
+      .then(function () { b.disabled = false; b.textContent = 'Uložit na web'; });
   };
   document.querySelector('.projekty-section').addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); });
   vykresli();
