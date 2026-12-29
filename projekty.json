@@ -117,13 +117,6 @@
    "web": "https://lukaswana.github.io/test-openclaw-pages/"
   },
   {
-   "nazev": "TTS-cesky-test",
-   "popis": "Offline převod českého textu na řeč a klonování hlasu (XTTS-v2)",
-   "repa": [
-    "TTS-cesky-test"
-   ]
-  },
-  {
    "nazev": "ZvukStetce.cz",
    "popis": "Web a obchod s ručně psanou japonskou kaligrafií: galerie, prodej a zakázky na objednávku",
    "repa": [
@@ -171,20 +164,6 @@
    ]
   },
   {
-   "nazev": "GameDice",
-   "popis": "Webová hra v kostky pro dva hráče: házej, drž body a dosáhni cílového skóre jako první",
-   "repa": [
-    "GameDice"
-   ]
-  },
-  {
-   "nazev": "Contyco.cz quasar",
-   "popis": "Web firmy Contyco.cz, českého dodavatele softwaru",
-   "repa": [
-    "contyco-cz-quasar"
-   ]
-  },
-  {
    "nazev": "Chatavpekle.cz",
    "popis": "Web s prezentací pronájmu chaty Chata v pekle",
    "repa": [
@@ -210,7 +189,8 @@
     "EmailRatorWana",
     "Prelude",
     "preludecrm",
-    "kolodej-dashboard"
+    "kolodej-dashboard",
+    "emailrator-formulare"
    ],
    "barva": "fialova"
   },
@@ -231,23 +211,33 @@
     "Hlasovy_Asistent",
     "HuaweiP20",
     "Miband11",
-    "prihlaseni-kodem"
+    "prihlaseni-kodem",
+    "PS4Video"
    ],
    "barva": "malina"
   },
   {
-   "nazev": "milion",
+   "nazev": "PDF validator",
+   "popis": "Kontrola tiskových PDF",
    "repa": [
-    "milion"
+    "PDFValidator"
    ],
    "barva": "azur"
   },
   {
    "nazev": "PsychoZdroje",
+   "popis": "Pomucky pro učení psychologie, hledá zdroje a kontroluje progres učení na zkoušky. ",
    "repa": [
     "PsychoZdroje"
    ],
    "barva": "purpur"
+  },
+  {
+   "nazev": "WanGP SD wholepipeline",
+   "popis": "Lokalni modely v 6GB VRAM vytvori scenar na zavolene tema. Navrhnou scenar. Zvoli vhodne voiceovery. Vysledek je video.",
+   "repa": [
+    "WanGP_SD_wholepipeline"
+   ]
   }
  ]
 }
