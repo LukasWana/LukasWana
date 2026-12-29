@@ -1,0 +1,48 @@
+# Výběr projektů do tří sekcí webu — návrh
+
+## Zadání (29. 12.)
+Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tří sekcí; vybrané se ukazují na webu.
+
+## Rozhodnutí uživatele (29. 12.)
+- Sekce: „Na čem pracuju“, box „Domácí server“, „Starší projekty“.
+- Stránka běží jen lokálně na PC (žádné přihlášení ani služba na serveru).
+- „Na čem pracuju“ = jen ruční výběr; nový projekt se sám neobjeví.
+- V boxu „Domácí server“ se vybírá z repozitářů `asus-server-*`, ke každému název a popis.
+
+## Návrh (zatím neschválený)
+- `python tools/vyber.py`: server ze standardní knihovny na 127.0.0.1, port z `C:\work\ports.md` (zapsat před spuštěním).
+  Repa načte za běhu přes `gh auth token` a `projekty.api` (vlastní, bez forků). Token i seznam jen v paměti.
+  Uloží jen `projekty.json` (LF, `newline=''`); commit a push zvlášť.
+- Repo patří nejvýš do jedné sekce. Box nabízí jen `asus-server-*`, ostatní dvě sekce ostatní repa.
+- `projekty.json`: nové `na_cem_pracuju: [repo]`, nejvýš 8 (barev v `PALETA` je 8). `starsi` beze změny tvaru.
+  Aplikace boxu dostanou volitelné `repo`. Editor zachová, co needituje (`repa`, `web`, `odkazy`, `barva`, `automaty`).
+- `sestav`: je-li `na_cem_pracuju`, karty jsou přesně z něj (i bez práce za 12 týdnů); `max_aktivnich` a `doplnit`
+  se pro ně nepoužijí. Bez klíče staré chování. `projekty.js` beze změny.
+- Počáteční výběr = co je dnes na webu (EmailRator, Gramps, WanGP_SD_wholepipeline, whisper-sk-transcriber,
+  NakupUX, meditation-app), aby první push nic nezměnil. Na to test.
+- Šest dnešních aplikací boxu nemá vazbu na repo: zůstanou jako nenavázané položky, navázat jde v editoru (neodhadovat).
+- Zaškrtnuté repo bez commitu nebo uvedené v `skryt.txt` na serveru se neukáže; editor na to upozorní textem.
+- `deploy.yml` už vyřazuje `tools` i `projekty.json`, stránka se na web nedostane.
+
+## K potvrzení
+`projekty.json` je ve veřejném repu. Vazba aplikace boxu na repo by zveřejnila jméno soukromého repa
+(`asus-server-…`). Jména některých soukromých rep tam už jsou (`Gramps` aj.). Bez vazby to nejde znovu zaškrtnout.
+
+## Stav před implementací (29. 12.)
+`pytest -q tests` 89 passed, `node --test tests/*.js` 19 pass.
+
+## Předávka
+
+```
+Skills: superpowers:writing-plans, superpowers:test-driven-development.
+
+Projekt LukasWana, c:/work/projects/LukasWana (větev main). Návrh: docs/plans/2026-12-29-vyber-design.md.
+
+1. Nejdřív s uživatelem potvrdit „Návrh“ a „K potvrzení“ (jména asus-server-* rep ve veřejném projekty.json).
+   Náhled stránky ukazovat obrazem (HTML), ne popisem.
+2. Potom implementovat: tools/vyber.py, úprava sestav v tools/projekty.py, testy.
+3. Doména lukaswana.kolodej.date je živá (docs/plans/2026-12-29-domena.md), nic k řešení.
+4. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
+
+Push = živý web, jen po schválení uživatele. Lokální commity zatím nepushnuté.
+```
