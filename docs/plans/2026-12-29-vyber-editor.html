@@ -12,11 +12,13 @@ body{padding-bottom:80px}
 .e-plus{min-height:110px;border:2px dashed #888;border-radius:10px;background:none;color:inherit;font:16px system-ui,sans-serif;cursor:pointer}
 .projekty-aplikace .e-plus{width:100%;min-height:60px}
 .projekty-aplikace li.e-li-plus{padding:0;border:0;background:none}
-dialog{border:0;border-radius:14px;padding:20px;width:min(520px,92vw);font:15px system-ui,sans-serif;background:#fff;color:#111;box-shadow:0 20px 60px #0007}
+dialog{margin:auto;border:0;border-radius:14px;padding:20px;width:min(520px,92vw);font:15px system-ui,sans-serif;background:#fff;color:#111;box-shadow:0 20px 60px #0007}
 dialog::backdrop{background:#0008}
 dialog h3{margin:0 0 12px;color:#111}
 dialog input,dialog textarea{font:inherit;width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px}
 dialog label{display:block;margin:10px 0 4px}
+#e-casti{display:flex;flex-wrap:wrap;gap:6px}
+#e-casti button{padding:5px 10px}
 #e-seznam{max-height:50vh;overflow:auto;margin:10px 0}
 #e-seznam button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid #eee;border-radius:0;text-align:left}
 .e-radek{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
@@ -25,6 +27,8 @@ dialog label{display:block;margin:10px 0 4px}
 <dialog id="e-vyber"><h3>Vyber projekt</h3><input id="e-hledat" placeholder="Začni psát název…"><div id="e-seznam"></div>
 <div class="e-radek"><button id="e-zavrit">Zavřít</button></div></dialog>
 <dialog id="e-uprava"><h3>Text na kartě</h3><label>Název</label><input id="e-nazev"><label>Popis (jedna věta)</label><textarea id="e-popis" rows="3"></textarea>
+<div id="e-spojeni"><label>Spojené do této karty</label><div id="e-casti"></div>
+<label>Spojit s dalším projektem</label><select id="e-spojit" style="font:inherit;width:100%;padding:10px"></select></div>
 <div class="e-radek"><button id="e-zrusit">Zrušit</button><button id="e-ok">Hotovo</button></div></dialog>
 <script>var module = {exports: {}};</script>
 <script src="projekty.js"></script>
@@ -78,7 +82,45 @@ dialog label{display:block;margin:10px 0 4px}
     }
     $('e-hledat').value = ''; $('e-hledat').oninput = plnit; plnit(); $('e-vyber').showModal();
   }
+  function sekceS(p) { return [DATA.pracuju, DATA.starsi].filter(function (s) { return s.indexOf(p) > -1; })[0]; }
+  // Náhled: součet aktivity je jen přibližný, hotová verze ji spočítá z commitů.
+  function pridej(p, jine) {
+    if (jine.tydny) p.tydny = p.tydny ? p.tydny.map(function (n, i) { return n + jine.tydny[i]; }) : jine.tydny.slice();
+    if (jine.dni_prace) p.dni_prace = (p.dni_prace || 0) + jine.dni_prace;
+    if ((jine.posledni || '') > (p.posledni || '')) p.posledni = jine.posledni;
+    if (!p.popis) p.popis = jine.popis || '';
+  }
+  function spojeni(p) {
+    var seznam = sekceS(p);
+    $('e-spojeni').hidden = !seznam;
+    if (!seznam) return;
+    var casti = $('e-casti'); casti.innerHTML = '';
+    p.repa = p.repa || [];
+    p.repa.forEach(function (r) {
+      var b = el('button', '', p.repa.length > 1 ? r + '  ✕' : r);
+      if (p.repa.length > 1) b.onclick = function () { p.repa.splice(p.repa.indexOf(r), 1); spojeni(p); };
+      casti.appendChild(b);
+    });
+    var v = $('e-spojit'); v.innerHTML = '';
+    v.appendChild(el('option', '', 'Vyber projekt…'));
+    DATA.repa.forEach(function (r) {
+      if (p.repa.indexOf(r.nazev) > -1 || r.nazev.indexOf('asus-server-') === 0) return;
+      var o = el('option', '', r.nazev); o.value = r.nazev; v.appendChild(o);
+    });
+    v.onchange = function () {
+      var jmeno = v.value;
+      p.repa.push(jmeno);
+      // Projekt, který už měl vlastní kartu, se do téhle přesune a jeho karta zmizí.
+      [DATA.pracuju, DATA.starsi].forEach(function (s) {
+        for (var i = s.length - 1; i >= 0; i--) {
+          if (s[i] !== p && (s[i].repa || []).indexOf(jmeno) > -1) { pridej(p, s[i]); $('e-popis').value = $('e-popis').value || p.popis || ''; s.splice(i, 1); }
+        }
+      });
+      vykresli(); spojeni(p);
+    };
+  }
   function uprav(p) {
+    spojeni(p);
     $('e-nazev').value = p.nazev; $('e-popis').value = p.popis || '';
     $('e-ok').onclick = function () { p.nazev = $('e-nazev').value; p.popis = $('e-popis').value; $('e-uprava').close(); vykresli(); };
     $('e-uprava').showModal();

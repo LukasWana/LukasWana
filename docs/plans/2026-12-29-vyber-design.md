@@ -29,6 +29,13 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 - Zaškrtnuté repo bez commitu nebo uvedené v `skryt.txt` na serveru se neukáže; editor na to upozorní textem.
 - `deploy.yml` už vyřazuje `tools` i `projekty.json`, stránka se na web nedostane.
 
+## Spojování projektů do jedné karty (požadavek uživatele 29. 12., např. EmailRator + GEmailRator)
+- V ✎: „Spojené do této karty“ + výběr dalšího projektu; spojený ztratí vlastní kartu. Platí pro „Na čem pracuju“
+  i „Starší projekty“.
+- Místo `na_cem_pracuju: [repo]` je to seznam karet `{nazev, popis, repa: [...], web, odkazy, barva}` (stejný tvar
+  jako `starsi`). `sestav` sečte commity všech rep karty (graf, dny práce, poslední práce); v náhledu je součet
+  jen přibližný. Jména všech spojených rep budou ve veřejném `projekty.json`.
+
 ## K potvrzení
 `projekty.json` je ve veřejném repu. Vazba aplikace boxu na repo by zveřejnila jméno soukromého repa
 (`asus-server-…`). Jména některých soukromých rep tam už jsou (`Gramps` aj.). Bez vazby to nejde znovu zaškrtnout.
