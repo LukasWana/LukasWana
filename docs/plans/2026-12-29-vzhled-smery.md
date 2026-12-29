@@ -19,8 +19,10 @@ Zadání (29. 12.): „najdi nejlepší příklady pro theme na webech a vylepš
   `no-cache` z nginx), takže dřív stažená kopie platí až 4 h. Edge je v pořádku (plain URL = HEAD md5, subagent).
 - Ověření `?v=náhodné` v této session bylo pro tohle **neplatné**: cache obchází. Snímek živého webu po nasazení ukazoval
   staré karty a byl mylně vzat jako v pořádku.
-- Hned: Ctrl+F5. Trvale (neprovedeno, čeká na uživatele): v `.github/workflows/deploy.yml` doplnit `?v=<sha>` k CSS/JS
-  v `index.html` a k `url(img/…)` v CSS; nebo v Cloudflare „Respect Existing Headers“. Změna `deploy/nginx.conf` nepomůže.
+- Hned: Ctrl+F5. Trvalá oprava **připravená lokálně, nepushnutá**: `tools/verze.py` v Action doplní `?v=<otisk>` k CSS/JS
+  a `url(img/…)` (114+3 = 117 testů Python, 20 JS zelených; zkouška na kopii 33 odkazů). Na živém webu neověřeno.
+- Po nasazení se živé CSS **nebude** shodovat md5 se zdrojem; porovnávat s výstupem `verze.py` nad kopií.
+- Druhé zpoždění: server bere repo `web` jen přes `sync.sh` (v :17) nebo ručně.
 
 ## Rozhodnutí
 - Směr C mění dřívější rozhodnutí „karty bez rámečku s oblými rohy“: Inkoust má rámeček 1,5 px, rohy 2 px a plný
@@ -39,14 +41,15 @@ Zadání (29. 12.): „najdi nejlepší příklady pro theme na webech a vylepš
 ```
 Skills: superpowers:systematic-debugging (jen když se ve vzhledu něco rozbije).
 
-Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vzhled-smery.md (Stav, Rozhodnutí).
+Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vzhled-smery.md (Stav, Proč…).
 
-1. Vzhled C je živě (Stav). Commit s touto předávkou je jen lokální (docs, na web se nenasazují).
-0. Zeptat se, jestli po Ctrl+F5 vzhled vidí, a nabídnout trvalou opravu cache (viz sekce Proč…).
-2. Nechat uživatele projít motivy a doladit sílu textur (opacity u body::before na konci skiny.css).
-3. Z předávky 2026-12-29-vyber-design.md: zeptat se, jestli hlášky editoru viděl(a) správně; běží-li editor
-   na portu 30020, neukončovat (po změně tools/vyber.py restart).
-4. Server náhledu je zastavený, port 30021 volný.
+1. Oprava cache je commitnutá lokálně. Zeptat se: pushnout? a ukázal Ctrl+F5 nové motivy?
+2. Po schváleném pushi (ne kolem :17): počkat na Action, pustit na pozadí
+   ssh asus-server 'flock -n /tmp/lukaswana-web.lock ~/lukaswana-web/zdroj/tools/sync.sh'
+   (bez změny dat jen stáhne repo web), ověřit plain / (odkazy s ?v=) a tytéž adresy curl.
+   Pak upravit paměť web-nasazeni.md (cache, md5 CSS).
+3. Doladit textury motivů (opacity u body::before na konci skiny.css).
+4. Zeptat se na hlášky editoru (předávka 2026-12-29-vyber-design.md); běžící editor na 30020 neukončovat.
 5. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 
 Push = živý web, jen po schválení uživatele.

@@ -25,6 +25,10 @@ jobs:
             cp /tmp/web/data/projekty.generated.json data/
           fi
 
+      # Cloudflare drží CSS/JS/SVG v prohlížeči 4 h; ?v=<otisk> vynutí stažení hned po nasazení
+      - name: Verze v odkazech
+        run: python3 tools/verze.py .
+
       - uses: peaceiris/actions-gh-pages@v4
         with:
           deploy_key: ${{ secrets.WEB_DEPLOY_KEY }}
