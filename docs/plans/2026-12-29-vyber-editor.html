@@ -2,6 +2,7 @@
 .e-lista{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;gap:20px;align-items:center;padding:12px;background:#1b1b1b;color:#fff;font:15px system-ui,sans-serif}
 .e-lista button,dialog button{font:15px system-ui,sans-serif;cursor:pointer;border-radius:8px;border:1px solid #999;background:#fff;color:#111;padding:8px 18px}
 body{padding-bottom:80px}
+.e-hlaska{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:60;background:#ffb300;color:#111;font:600 17px system-ui,sans-serif;padding:14px 22px;border-radius:10px;box-shadow:0 8px 30px #0008;text-align:center;width:max-content;max-width:92vw}
 .e-obal{position:relative}
 .e-obal>.projekty-karta{height:100%}
 .e-nastroje{position:absolute;top:-14px;right:8px;z-index:20;display:flex;gap:4px}
@@ -23,6 +24,7 @@ dialog label{display:block;margin:10px 0 4px}
 #e-seznam button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid #eee;border-radius:0;text-align:left}
 .e-radek{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 </style>
+<div class="e-hlaska" id="e-hlaska" role="status" hidden></div>
 <div class="e-lista"><span id="e-info">Úprava webu: ✎ přepsat, ← posunout, ✕ odebrat (náhled, neukládá se)</span><button id="e-ulozit">Uložit</button></div>
 <dialog id="e-vyber"><h3>Vyber projekt</h3><input id="e-hledat" placeholder="Začni psát název…"><div id="e-seznam"></div>
 <div class="e-radek"><button id="e-zavrit">Zavřít</button></div></dialog>
@@ -128,7 +130,12 @@ dialog label{display:block;margin:10px 0 4px}
   }
   $('e-zavrit').onclick = function () { $('e-vyber').close(); };
   $('e-zrusit').onclick = function () { $('e-uprava').close(); };
-  $('e-ulozit').onclick = function () { $('e-info').textContent = 'V hotové verzi se teď výběr uloží. V náhledu se neukládá nic.'; };
+  var casovac;
+  $('e-ulozit').onclick = function () {
+    var h = $('e-hlaska');
+    h.textContent = 'NEULOŽENO: tohle je zatím jen náhled, ukládání ještě není hotové.';
+    h.hidden = false; clearTimeout(casovac); casovac = setTimeout(function () { h.hidden = true; }, 6000);
+  };
   document.querySelector('.projekty-section').addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); });
   vykresli();
 })();

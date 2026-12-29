@@ -36,6 +36,9 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
   jako `starsi`). `sestav` sečte commity všech rep karty (graf, dny práce, poslední práce); v náhledu je součet
   jen přibližný. Jména všech spojených rep budou ve veřejném `projekty.json`.
 
+- „Uložit“ musí dát výraznou zpětnou vazbu (požadavek uživatele 29. 12.): hláška nad lištou „Uloženo“, nebo chyba
+  s důvodem; během ukládání neaktivní tlačítko.
+
 ## K potvrzení
 `projekty.json` je ve veřejném repu. Vazba aplikace boxu na repo by zveřejnila jméno soukromého repa
 (`asus-server-…`). Jména některých soukromých rep tam už jsou (`Gramps` aj.). Bez vazby to nejde znovu zaškrtnout.
