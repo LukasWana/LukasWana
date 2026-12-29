@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="cs" data-vychozi-skin="inkoust">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,7 +14,7 @@
             var d = document.documentElement, u = {};
             try { ['skin', 'rezim', 'akcent', 'pozadi'].forEach(function (k) { u[k] = localStorage.getItem(k); }); } catch (e) {}
             var tmavy = u.rezim === 'tmavy' || (u.rezim !== 'svetly' && matchMedia('(prefers-color-scheme: dark)').matches);
-            d.dataset.skin = u.skin || 'inkoust';
+            d.dataset.skin = u.skin || d.dataset.vychoziSkin || 'inkoust';
             d.dataset.rezim = tmavy ? 'tmavy' : 'svetly';
             if (u.akcent) d.dataset.akcent = u.akcent;
             if (u.pozadi) d.dataset.pozadi = u.pozadi;

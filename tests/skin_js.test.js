@@ -2,6 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert');
 const k = require('../skin.js');
 
+test('stav: výchozí skin stránky platí, dokud si návštěvník nevybere jiný', () => {
+  assert.strictEqual(k.stav({}, 'priroda').skin, 'priroda');
+  assert.strictEqual(k.stav({ skin: 'teple' }, 'priroda').skin, 'teple');
+  assert.strictEqual(k.stav({}, 'zruseny').skin, 'inkoust');
+});
+
 test('stav: neplatné uložené hodnoty → výchozí (Inkoust, systém, bez akcentu a vzoru)', () => {
   assert.deepStrictEqual(k.stav({ skin: null, rezim: null, akcent: null, pozadi: null }),
     { skin: 'inkoust', volba: 'system', akcent: '', pozadi: '' });

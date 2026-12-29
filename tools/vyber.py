@@ -2,9 +2,11 @@
 Poslouchá jen na 127.0.0.1, zapisuje projekty.json a po uložení ho commitne, pushne a nechá server přegenerovat data. Návrh: docs/plans/2026-12-29-vyber-design.md"""
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
+import time
 import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,10 +16,37 @@ import projekty  # noqa: E402
 
 PORT = 30020  # C:\work\ports.md
 ZIVA_DATA = "https://lukaswana.kolodej.date/data/projekty.generated.json"
-SOUBORY = {"/style.css": "text/css", "/skiny.css": "text/css", "/projekty.js": "text/javascript",
-           "/img/enso.svg": "image/svg+xml"}
+SOUBORY = {"/style.css": "text/css", "/skiny.css": "text/css", "/projekty.js": "text/javascript"}
 POLE_KARTY = ("nazev", "popis", "repa", "web", "odkazy", "barva")
 POLE_APL = ("nazev", "popis", "repa")
+
+
+SKINY = (("inkoust", "Inkoust"), ("teple", "Veselé"), ("hluboka", "Voda"), ("priroda", "Příroda"))  # jako skin.js
+ATRIBUT = re.compile(r'<html lang="cs"(?: data-vychozi-skin="([a-z]+)")?>')
+
+
+def precti_skin(html):
+    shoda = ATRIBUT.search(html)
+    return (shoda and shoda.group(1)) or SKINY[0][0]
+
+
+def zmen_skin(html, skin):
+    """Výchozí skin webu: platí pro návštěvníka, který si sám nevybral jiný."""
+    if skin not in dict(SKINY):
+        raise ValueError("neznámý vzhled")
+    if not ATRIBUT.search(html):
+        raise ValueError("v index.html chybí značka <html lang>")
+    return ATRIBUT.sub('<html lang="cs" data-vychozi-skin="%s">' % skin, html, count=1)
+
+
+def zapis_skin(skin):
+    cesta = projekty.KOREN / "index.html"
+    with open(cesta, encoding="utf-8", newline="") as f:
+        html = f.read()
+    nove = zmen_skin(html, skin)
+    if nove != html:
+        with open(cesta, "w", encoding="utf-8", newline="") as f:
+            f.write(nove)
 
 
 def skupina_server(nastaveni):
@@ -45,7 +74,7 @@ def data_editoru(nastaveni, zive, repa):
     box = dict(next(iter(zive.get("samostatne", [])), {"nazev": server.get("nazev", "")}))
     box["aplikace"] = server.get("aplikace", [])
     return {"pracuju": [doplnit(k) for k in pracuju], "starsi": [doplnit(k) for k in nastaveni.get("starsi", [])],
-            "box": box, "repa": repa}
+            "box": box, "repa": repa, "skiny": SKINY}
 
 
 def ocisti(zaznamy, pole, potrebuje_repo):
@@ -95,9 +124,33 @@ def odeslat(koren):
 
     if git("branch", "--show-current").stdout.strip() != "main":
         raise RuntimeError("projekt není na větvi main")
-    if git("diff", "--quiet", "HEAD", "--", "projekty.json", smi_selhat=True).returncode:
-        git("commit", "-q", "-m", "Výběr projektů na web", "--", "projekty.json")
+    soubory = ["projekty.json"]
+    if (koren / "index.html").exists() and git("diff", "--quiet", "HEAD", "--", "index.html",
+                                              smi_selhat=True).returncode:
+        # z index.html smí odejít jen výchozí skin, rozdělaná úprava stránky ne
+        puvodni = git("show", "HEAD:index.html").stdout
+        nyni = (koren / "index.html").read_text(encoding="utf-8")
+        if zmen_skin(puvodni, precti_skin(nyni)) != nyni:
+            raise RuntimeError("index.html má jiné neuložené změny, nejdřív je potřeba je commitnout")
+        soubory.append("index.html")
+    if git("diff", "--quiet", "HEAD", "--", *soubory, smi_selhat=True).returncode:
+        git("commit", "-q", "-m", "Výběr projektů na web", "--", *soubory)
     git("push", "-q", "origin", "main")
+
+
+def pockat_na_nasazeni(koren):
+    """Počká, až Action zapíše odeslaný commit do repa web; jinak by server vzal starou stránku."""
+    sha = subprocess.check_output(["git", "-C", str(koren), "rev-parse", "HEAD"], encoding="utf-8").strip()
+    for _ in range(36):
+        vypis = subprocess.check_output(["gh", "run", "list", "--commit", sha, "--json", "status,conclusion"],
+                                        cwd=str(koren), encoding="utf-8", timeout=60)
+        behy = json.loads(vypis)
+        if behy and behy[0]["status"] == "completed":
+            if behy[0]["conclusion"] != "success":
+                raise RuntimeError("nasazení na GitHubu selhalo")
+            return
+        time.sleep(5)
+    raise RuntimeError("nasazení na GitHubu do 3 minut nedoběhlo")
 
 
 def pregenerovat():
@@ -154,11 +207,16 @@ class Obsluha(BaseHTTPRequestHandler):
         if not self.mistni():
             return self.odpovez(403, "text/plain", b"")
         if self.path == "/":
-            html = stranka(data_editoru(nacti_nastaveni(), self.zive, self.repa))
+            data = data_editoru(nacti_nastaveni(), self.zive, self.repa)
+            data["skin"] = precti_skin((projekty.KOREN / "index.html").read_text(encoding="utf-8"))
+            html = stranka(data)
             return self.odpovez(200, "text/html", html.encode("utf-8"))
         soubor = projekty.KOREN / self.path[1:]
         if self.path in SOUBORY and soubor.is_file():
             return self.odpovez(200, SOUBORY[self.path], soubor.read_bytes())
+        obrazek = (projekty.KOREN / self.path[1:]).resolve()   # náhled skinů potřebuje obrázky
+        if obrazek.suffix == ".svg" and (projekty.KOREN / "img") in obrazek.parents and obrazek.is_file():
+            return self.odpovez(200, "image/svg+xml", obrazek.read_bytes())
         self.odpovez(404, "text/plain", b"")
 
     def do_POST(self):
@@ -170,7 +228,9 @@ class Obsluha(BaseHTTPRequestHandler):
         try:
             data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             with self.zamek:
-                zapis(uloz_do_nastaveni(nacti_nastaveni(), data))
+                novy = uloz_do_nastaveni(nacti_nastaveni(), data)
+                zapis_skin(data["skin"])
+                zapis(novy)
                 vysledek = {}
                 try:
                     odeslat(projekty.KOREN)
@@ -178,6 +238,7 @@ class Obsluha(BaseHTTPRequestHandler):
                     vysledek = {"neodeslano": str(chyba)}
                 else:
                     try:
+                        pockat_na_nasazeni(projekty.KOREN)
                         pregenerovat()
                     except (RuntimeError, OSError, subprocess.SubprocessError) as chyba:
                         vysledek = {"nevygenerovano": str(chyba)}

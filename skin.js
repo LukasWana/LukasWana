@@ -39,9 +39,10 @@
     return vychozi;
   }
 
-  function stav(ulozene) {
+  // vychozi = výchozí skin stránky (data-vychozi-skin na <html>, nastavuje tools/vyber.py)
+  function stav(ulozene, vychozi) {
     return {
-      skin: platne(SKINY, ulozene.skin, SKINY[0].id),
+      skin: platne(SKINY, ulozene.skin, platne(SKINY, vychozi, SKINY[0].id)),
       volba: platne(REZIMY, ulozene.rezim, 'system'),
       akcent: platne(AKCENTY, ulozene.akcent, ''),
       pozadi: platne(POZADI, ulozene.pozadi, '')
@@ -108,7 +109,8 @@
 
   var koren = document.documentElement;
   var tmavySystem = matchMedia('(prefers-color-scheme: dark)');
-  var s = stav({ skin: nacti('skin'), rezim: nacti('rezim'), akcent: nacti('akcent'), pozadi: nacti('pozadi') });
+  var s = stav({ skin: nacti('skin'), rezim: nacti('rezim'), akcent: nacti('akcent'), pozadi: nacti('pozadi') },
+    document.documentElement.dataset.vychoziSkin);
 
   var obal = document.querySelector('.vzhled');
   var tlacitko = obal.querySelector('.vzhled-tlacitko');

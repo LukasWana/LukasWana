@@ -91,6 +91,18 @@ class Odeslani(unittest.TestCase):
     def test_beze_zmeny_nespadne(self):
         v.odeslat(self.klon)
 
+    def test_rozdelany_index_se_neodesle(self):
+        stranka = '<html lang="cs">' + chr(10) + "x"
+        (self.klon / "index.html").write_text(stranka, encoding="utf-8", newline="")
+        self.git(self.klon, "add", "index.html")
+        self.git(self.klon, "commit", "-q", "-m", "stranka")
+        (self.klon / "index.html").write_text(v.zmen_skin(stranka, "teple"), encoding="utf-8", newline="")
+        v.odeslat(self.klon)
+        self.assertIn('data-vychozi-skin="teple"', self.git(self.vzdaleny, "show", "main:index.html"))
+        (self.klon / "index.html").write_text(stranka + "rozdelane", encoding="utf-8", newline="")
+        with self.assertRaises(RuntimeError):
+            v.odeslat(self.klon)
+
     def test_jina_vetev_se_neodesila(self):
         self.git(self.klon, "checkout", "-q", "-b", "pokus")
         with self.assertRaises(RuntimeError):
@@ -109,6 +121,21 @@ class Pregenerovani(unittest.TestCase):
         with mock.patch.object(v.subprocess, "run", return_value=mock.Mock(returncode=1, stderr="")):
             with self.assertRaises(RuntimeError):
                 v.pregenerovat()
+
+
+class VychoziSkin(unittest.TestCase):
+    HTML = '<!DOCTYPE html>\n<html lang="cs">\n<body></body>'
+
+    def test_zapise_a_precte(self):
+        nove = v.zmen_skin(self.HTML, "priroda")
+        self.assertIn('<html lang="cs" data-vychozi-skin="priroda">', nove)
+        self.assertEqual(v.precti_skin(nove), "priroda")
+        self.assertEqual(v.precti_skin(v.zmen_skin(nove, "teple")), "teple")
+        self.assertEqual(v.precti_skin(self.HTML), "inkoust")
+
+    def test_neznamy_skin_neprojde(self):
+        with self.assertRaises(ValueError):
+            v.zmen_skin(self.HTML, '"><script>')
 
 
 if __name__ == "__main__":

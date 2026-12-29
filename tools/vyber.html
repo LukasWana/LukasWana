@@ -1,5 +1,6 @@
 <style>
 .e-lista{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;gap:20px;align-items:center;padding:12px;background:#1b1b1b;color:#fff;font:15px system-ui,sans-serif}
+.e-lista select{font:15px system-ui,sans-serif;border-radius:8px;padding:7px;margin-left:6px;background:#fff;color:#111}
 .e-lista button,dialog button{font:15px system-ui,sans-serif;cursor:pointer;border-radius:8px;border:1px solid #999;background:#fff;color:#111;padding:8px 18px}
 body{padding-bottom:80px}
 .e-hlaska{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:60;background:#ffb300;color:#111;font:600 17px system-ui,sans-serif;padding:14px 22px;border-radius:10px;box-shadow:0 8px 30px #0008;text-align:center;width:max-content;max-width:92vw}
@@ -26,7 +27,7 @@ dialog label{display:block;margin:10px 0 4px}
 .e-radek{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 </style>
 <div class="e-hlaska" id="e-hlaska" role="status" hidden></div>
-<div class="e-lista"><span id="e-info">Úprava webu: ✎ přepsat, ← posunout, ✕ odebrat </span><button id="e-ulozit">Uložit na web</button></div>
+<div class="e-lista"><span id="e-info">Úprava webu: ✎ přepsat, ← posunout, ✕ odebrat </span><label>Výchozí vzhled webu <select id="e-skin"></select></label><button id="e-ulozit">Uložit na web</button></div>
 <dialog id="e-vyber"><h3>Vyber projekt</h3><input id="e-hledat" placeholder="Začni psát název…"><div id="e-seznam"></div>
 <div class="e-radek"><button id="e-zavrit">Zavřít</button></div></dialog>
 <dialog id="e-uprava"><h3>Text na kartě</h3><label>Název</label><input id="e-nazev"><label>Popis (jedna věta)</label><textarea id="e-popis" rows="3"></textarea>
@@ -134,6 +135,12 @@ dialog label{display:block;margin:10px 0 4px}
     $('e-ok').onclick = function () { p.nazev = $('e-nazev').value; p.popis = $('e-popis').value; $('e-uprava').close(); vykresli(); };
     $('e-uprava').showModal();
   }
+  var vyberSkinu = $('e-skin');
+  DATA.skiny.forEach(function (s) { var o = el('option', '', s[1]); o.value = s[0]; vyberSkinu.appendChild(o); });
+  vyberSkinu.value = DATA.skin;
+  // náhled: stránka editoru se rovnou přebarví
+  vyberSkinu.onchange = function () { DATA.skin = document.documentElement.dataset.skin = vyberSkinu.value; };
+  document.documentElement.dataset.skin = DATA.skin;
   $('e-zavrit').onclick = function () { $('e-vyber').close(); };
   $('e-zrusit').onclick = function () { $('e-uprava').close(); vrat(); };
   $('e-uprava').addEventListener('cancel', vrat);
@@ -146,7 +153,7 @@ dialog label{display:block;margin:10px 0 4px}
   $('e-ulozit').onclick = function () {
     var b = $('e-ulozit'); b.disabled = true; b.textContent = 'Ukládám na web, může to trvat pár minut…';
     fetch('ulozit', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({pracuju: DATA.pracuju, starsi: DATA.starsi, box: {aplikace: DATA.box.aplikace}})})
+      body: JSON.stringify({pracuju: DATA.pracuju, starsi: DATA.starsi, box: {aplikace: DATA.box.aplikace}, skin: DATA.skin})})
       .then(function (r) { return r.json().then(function (o) { if (!r.ok) throw new Error(o.chyba || r.status); return o; }); })
       .then(function (o) {
         if (o.neodeslano) hlaska('Uloženo v počítači, ale NEODESLÁNO na web: ' + o.neodeslano, false);

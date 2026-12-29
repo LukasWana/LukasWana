@@ -50,13 +50,20 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
   `projekty.json` a pushne `main` (pokyn uživatele 29. 12.), tedy i dřívější neodeslané commity. `pytest` 100 passed.
 - Uživatel už výběr jednou uložil (commitnutý lokálně).
 
+## Doplněno později 29. 12.
+- „Uložit na web“: commit + push, počká na Action, pak přes ssh spustí `tools/sync.sh`. **Celý řetěz se skutečným
+  serverem z tlačítka zatím nevyzkoušen.**
+- github.io/web **zrušeno** (pokyn uživatele): Pages repa `LukasWana/web` vypnuté (404). Repo `web` zůstává, čte ho
+  `lukaswana.kolodej.date`. Nemazat.
+- Výchozí skin: volba v editoru → `data-vychozi-skin` na `<html>` v index.html; kdo si skin vybral sám, má svůj.
+- `pytest -q tests` 105 passed, `node --test tests/*.js` 20 pass.
+
 ## Předávka
 
 ```
-Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav).
+Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav, Doplněno).
 
-1. Editor: python tools/vyber.py, tlačítko „Uložit na web“ commitne a pushne. Zjistit, jestli to uživateli prošlo
-   (git status -sb, web po cronu v :17).
-2. Jiný push než tlačítkem jen po schválení uživatele.
-3. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
+1. Editor: python tools/vyber.py. Zjistit, jestli „Uložit na web“ prošlo celé (web lukaswana.kolodej.date).
+   Lokální commity odejdou prvním kliknutím (git status -sb); jiný push jen po schválení.
+2. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 ```
