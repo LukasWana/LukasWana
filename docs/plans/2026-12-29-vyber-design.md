@@ -67,18 +67,17 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 
 - Požadavek uživatele: stránka ukazuje, že se něco děje (kolečko, krok, čas; `GET /stav`), a „Uložit na web“ je vidět
   jen při změně nebo když se uložený výběr liší od `origin/main`. Ověřeno testy a headless Chrome se zaslepeným
-  serverem; skutečné uložení s novým ukazatelem zatím neproběhlo.
+  serverem. ~~Skutečné uložení s novým ukazatelem zatím neproběhlo.~~ Proběhlo 29. 12. (commit 71cc88e): Action
+  success, přepočet 20:51:17 až 20:57:40, `GET /stav` potom bez chyby. Vzhled hlášek u uživatele neověřen.
 
 ## Předávka
 
 ```
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav, Doplněno).
-Skill: superpowers:verification-before-completion (bod 1).
 
-1. Ověřit první skutečné uložení s ukazatelem průběhu (commit a12bb5a): kroky, čas, zelené „Hotovo“.
+1. Skutečné uložení s ukazatelem prošlo (71cc88e). Zeptat se uživatele, jestli hlášky na stránce viděl(a) správně.
 2. Editor: zástupce „Editor webu“ na ploše ROG (tools/editor.cmd), port 30020. Běží-li, neukončovat.
    Po změně tools/vyber.py je nutný restart; vyber.html se čte při každém obnovení stránky.
-3. Commity 7f134eb, a12bb5a a předávka nejsou pushnuté (git status -sb). Odejdou dalším uložením;
-   jiný push jen po schválení uživatele.
+3. Commity s předávkou nejsou pushnuté (git status -sb). Odejdou dalším uložením; jiný push jen po schválení.
 4. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
 ```
