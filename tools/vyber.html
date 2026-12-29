@@ -151,7 +151,7 @@ dialog label{display:block;margin:10px 0 4px}
       .then(function (o) {
         if (o.neodeslano) hlaska('Uloženo v počítači, ale NEODESLÁNO na web: ' + o.neodeslano, false);
         else if (o.nevygenerovano) hlaska('Odesláno, ale server data nepřegeneroval: ' + o.nevygenerovano + ' (zkusí to sám do hodiny).', false);
-        else hlaska('✓ Hotovo. Na lukaswana.kolodej.date je to vidět hned (obnov stránku), na github.io za pár minut.', true);
+        else hlaska('✓ Hotovo. Na lukaswana.kolodej.date je to vidět hned (obnov stránku).', true);
       })
       .catch(function (e) { hlaska('NEULOŽENO: ' + e.message, false); })
       .then(function () { b.disabled = false; b.textContent = 'Uložit na web'; });

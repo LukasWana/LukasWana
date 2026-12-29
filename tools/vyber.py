@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import projekty  # noqa: E402
 
 PORT = 30020  # C:\work\ports.md
-ZIVA_DATA = "https://lukaswana.github.io/web/data/projekty.generated.json"
+ZIVA_DATA = "https://lukaswana.kolodej.date/data/projekty.generated.json"
 SOUBORY = {"/style.css": "text/css", "/skiny.css": "text/css", "/projekty.js": "text/javascript",
            "/img/enso.svg": "image/svg+xml"}
 POLE_KARTY = ("nazev", "popis", "repa", "web", "odkazy", "barva")
@@ -195,7 +195,7 @@ def main():
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Obsluha)
     print("Načítám projekty z GitHubu…")
     Obsluha.repa = seznam_rep(set(nacti_nastaveni().get("skryt", [])))
-    with urllib.request.urlopen(ZIVA_DATA, timeout=20) as odpoved:
+    with urllib.request.urlopen(urllib.request.Request(ZIVA_DATA, headers={"User-Agent": "vyber-projektu"}), timeout=20) as odpoved:
         Obsluha.zive = json.load(odpoved)
     adresa = "http://127.0.0.1:%d/" % PORT
     print("Stránka běží na " + adresa + " (ukončíš Ctrl+C)")

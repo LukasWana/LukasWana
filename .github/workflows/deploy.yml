@@ -1,6 +1,6 @@
-# Nasadí obsah tohoto repa na https://lukaswana.github.io/web/
-# (GitHub Pages běží z větve main repa LukasWana/web).
-name: Deploy na lukaswana.github.io/web
+# Zapíše obsah tohoto repa do repa web, odkud ho bere https://lukaswana.kolodej.date/
+# (klon repa LukasWana/web na asus-server; GitHub Pages je vypnuté od 29. 12.).
+name: Deploy do repa web
 
 on:
   push:

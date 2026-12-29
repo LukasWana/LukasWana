@@ -1,4 +1,4 @@
-"""Přehled projektů pro https://lukaswana.github.io/web/ — generátor dat.
+"""Přehled projektů pro https://lukaswana.kolodej.date/ — generátor dat.
 
 Čte GitHub API tokenem jen pro čtení a zapíše data/projekty.generated.json.
 Do výstupu jdou jen povolená pole (POLE_KARTA, POLE_ARCHIV, POLE_SAMOSTATNE, POLE_APLIKACE, POLE_STARSI): informace o práci,
