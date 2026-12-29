@@ -61,6 +61,8 @@ dialog label{display:block;margin:10px 0 4px}
   function vykresli() {
     mrizka($('projekty-grid'), DATA.pracuju, 8);
     var box = zHtml(W.boxSamostatny(DATA.box, dnes)), ul = box.querySelector('.projekty-aplikace'), apl = DATA.box.aplikace;
+    // bez jediné aplikace box seznam nevykreslí
+    if (!ul) { ul = el('ul', 'projekty-aplikace'); box.appendChild(ul); }
     Array.prototype.forEach.call(ul.children, function (li, i) { li.appendChild(nastroje(apl, i)); });
     var li = el('li', 'e-li-plus'); li.appendChild(plus('+ Přidat aplikaci', apl, true)); ul.appendChild(li);
     $('projekty-samostatne').innerHTML = ''; $('projekty-samostatne').appendChild(box);

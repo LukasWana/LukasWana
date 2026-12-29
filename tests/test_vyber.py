@@ -1,3 +1,4 @@
+import datetime as dt
 import sys
 import unittest
 from pathlib import Path
@@ -36,6 +37,23 @@ class Vyber(unittest.TestCase):
     def test_prazdny_nazev_neprojde(self):
         with self.assertRaises(ValueError):
             v.uloz_do_nastaveni(NAST, {"pracuju": [{"nazev": " ", "repa": ["r"]}], "starsi": [], "box": {"aplikace": []}})
+
+
+class PrvniUlozeni(unittest.TestCase):
+    def test_ulozeni_beze_zmeny_nezmeni_web(self):
+        def repo(nazev, datum, soukrome):
+            commit = {"sha": nazev, "datum": datum + "T10:00:00Z", "autor": "q", "zprava": nazev}
+            return {"nazev": nazev, "soukrome": soukrome, "jazyk": "Python", "url": "https://g/" + nazev,
+                    "commity_okno": [commit], "commity_hlavni": []}
+
+        repa = [repo("Gramps", "2026-10-09", True), repo("verejny", "2026-10-08", False),
+                repo("a", "2025-01-01", False), repo("asus-server-x", "2026-10-07", True)]
+        dnes = dt.date(2026, 10, 10)
+        stare = v.projekty.sestav(repa, NAST, set(), dnes)
+        stranka = v.data_editoru(NAST, stare, [{"nazev": r["nazev"], "iso": "2026-10-09"} for r in repa])
+        nove = v.projekty.sestav(repa, v.uloz_do_nastaveni(NAST, stranka), set(), dnes)
+        for klic in ("aktivni", "starsi", "samostatne"):
+            self.assertEqual(nove[klic], stare[klic], klic)
 
 
 if __name__ == "__main__":

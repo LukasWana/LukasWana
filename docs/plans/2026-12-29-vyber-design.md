@@ -14,8 +14,8 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
   Repa načte za běhu přes `gh auth token` a `projekty.api` (vlastní, bez forků). Token i seznam jen v paměti.
   Uloží jen `projekty.json` (LF, `newline=''`); commit a push zvlášť.
 - Repo patří nejvýš do jedné sekce. Box nabízí jen `asus-server-*`, ostatní dvě sekce ostatní repa.
-- `projekty.json`: nové `na_cem_pracuju: [repo]`, nejvýš 8 (barev v `PALETA` je 8). `starsi` beze změny tvaru.
-  Aplikace boxu dostanou volitelné `repo`. Editor zachová, co needituje (`repa`, `web`, `odkazy`, `barva`, `automaty`).
+- `projekty.json`: nové `na_cem_pracuju` (seznam karet), nejvýš 8 (barev v `PALETA` je 8). `starsi` beze změny tvaru.
+  Aplikace boxu dostanou volitelné `repa`. Editor zachová, co needituje (`repa`, `web`, `odkazy`, `barva`, `automaty`).
 - `sestav`: je-li `na_cem_pracuju`, karty jsou přesně z něj (i bez práce za 12 týdnů); `max_aktivnich` a `doplnit`
   se pro ně nepoužijí. Bez klíče staré chování. `projekty.js` beze změny.
 - Počáteční výběr = co je právě na **živém** webu (`https://lukaswana.github.io/web/data/projekty.generated.json`,
@@ -24,9 +24,9 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
   (`style.css`, `skiny.css`, `karta` a `boxSamostatny` z `projekty.js`), navíc na kartě ✎ ← ✕, dlaždice
   „+ Přidat projekt“ s hledáním a dole lišta s „Uložit“. Žádné tabulky ani technické pojmy.
   Uživatel rozložení schválil („tohle je lepší“): ✎ zelené (#1e7d32), ✕ červené (#c62828). Schválená podoba
-  editoru: `docs/plans/2026-12-29-vyber-editor.html` (`__DATA__` = data doplní server).
+  editoru: `tools/vyber.html` (`__DATA__` = data doplní server).
 - Šest dnešních aplikací boxu nemá vazbu na repo: zůstanou jako nenavázané položky, navázat jde v editoru (neodhadovat).
-- Zaškrtnuté repo bez commitu nebo uvedené v `skryt.txt` na serveru se neukáže; editor na to upozorní textem.
+- Zaškrtnuté repo bez commitu nebo uvedené v `skryt.txt` na serveru se neukáže; editor na to zatím neupozorňuje.
 - `deploy.yml` už vyřazuje `tools` i `projekty.json`, stránka se na web nedostane.
 
 ## Spojování projektů do jedné karty (požadavek uživatele 29. 12., např. EmailRator + GEmailRator)
@@ -43,7 +43,7 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 - Uživatel schválil („dodelej to takhle je to ok“), i veřejná jména vybraných a spojených rep v `projekty.json`.
 - Hotovo: `python tools/vyber.py` (http://127.0.0.1:30020/, port v `C:/work/ports.md`), stránka `tools/vyber.html`,
   `sestav` čte `na_cem_pracuju`. Klíč vznikne prvním uložením; do té doby web funguje automaticky jako dřív.
-- Ověřeno: `pytest -q tests` 96 passed, `node --test tests/*.js` 19 pass; v headless Chrome spojení 8→7, Zrušit
+- Ověřeno: `pytest -q tests` 97 passed, `node --test tests/*.js` 19 pass; v headless Chrome spojení 8→7, Zrušit
   zpět na 8, Uložit zapsalo spojenou kartu; uložení beze změny dalo z generátoru stejné názvy, barvy a aplikace
   jako živý web. Testovací zápisy do `projekty.json` vráceny.
 - Otevřené: push (jen po schválení). Nevyzkoušeno uživatelem.
