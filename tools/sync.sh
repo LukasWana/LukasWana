@@ -18,7 +18,7 @@ main() {
     git -C "$ZDROJ" pull --ff-only --quiet
     git -C "$WEB" fetch --quiet origin
     git -C "$WEB" reset --quiet --hard origin/main
-    python3 "$ZDROJ/tools/projekty.py" --token-soubor "$KONFIG/token" --skryt-soubor "$KONFIG/skryt.txt" --vystup "$WEB/data/projekty.generated.json"
+    python3 "$ZDROJ/tools/projekty.py" --token-soubor "$KONFIG/token" --skryt-soubor "$KONFIG/skryt.txt" --historie "$HOME/.local/state/lukaswana-web/historie.json" --vystup "$WEB/data/projekty.generated.json"
     if [ -z "$(git -C "$WEB" status --porcelain -- data)" ]; then
         echo "beze změny"
         return 0

@@ -49,16 +49,23 @@
     return casti.day + '. ' + casti.month + '. ' + casti.year + ' v ' + casti.hour + ':' + casti.minute;
   }
 
-  function graf(tydny) {
+  // Historie projektu může mít stovky týdnů: nejvýš 24 sloupců, každý za stejný počet týdnů (nejstarší může být kratší).
+  function graf(vsechny) {
+    var po = Math.max(1, Math.ceil(vsechny.length / 24));
+    var tydny = [];
+    for (var konec = vsechny.length; konec > 0; konec -= po) {
+      tydny.unshift(vsechny.slice(Math.max(0, konec - po), konec).reduce(function (a, b) { return a + b; }, 0));
+    }
+    var krok = tydny.length > 12 ? 6 : 8;
     var max = Math.max.apply(null, tydny.concat([1]));
-    var sirka = tydny.length * 8 - 2;
+    var sirka = tydny.length * krok - 2;
     var sloupky = tydny.map(function (n, i) {
       if (!n) return '';   // prázdný týden nekreslit: v tmavém režimu by vyšel jako čárkovaná linka
       var v = Math.max(3, Math.round(n / max * 24));
-      return '<rect x="' + i * 8 + '" y="' + (24 - v) + '" width="6" height="' + v + '" fill="currentColor"/>';
+      return '<rect x="' + i * krok + '" y="' + (24 - v) + '" width="' + (krok - 2) + '" height="' + v + '" fill="currentColor"/>';
     }).join('');
     return '<svg class="projekty-graf" viewBox="0 0 ' + sirka + ' 24" width="' + sirka + '" height="24" role="img"' +
-      ' aria-label="Commity po týdnech, nejstarší první: ' + tydny.join(', ') + '">' + sloupky + '</svg>';
+      ' aria-label="Commity po ' + (po > 1 ? po + ' ' : '') + 'týdnech, nejstarší první: ' + tydny.join(', ') + '">' + sloupky + '</svg>';
   }
 
   function karta(k, dnes) {

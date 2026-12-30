@@ -73,14 +73,22 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 - 30. 12.: repo uvedené v `skryt.txt` na serveru se nezapočítá, ani když je spojené do karty. `Prelude` a `preludecrm`
   ze souboru odebrány (pokyn uživatele, záloha `skryt.txt.bak`); po přepočtu má EmailRator na webu 72 dní místo 69.
 
+## Dny práce a graf za celou dobu projektu (pokyn uživatele 30. 12.)
+- Karta i box „Domácí server“: dny práce a graf od prvního commitu po dnešek (všechna repa karty, stejné filtry).
+  12 týdnů zůstává jen pro zařazení aktivní/archiv. Pole `od` = první den, `tydny` má proměnnou délku.
+- Graf: nejvýš 24 sloupců, sloupec = stejný počet týdnů (`projekty.js`, `graf`).
+- Historie se ukládá na serveru v `~/.local/state/lukaswana-web/historie.json` (obsahuje zprávy commitů, nikdy do repa).
+  Bez pushe se API nevolá, po pushi se dotáhnou změněné větve, jednou za 7 dní se repo stáhne celé znovu.
+
 ## Předávka
 
 ```
-Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md (Stav, Doplněno).
+Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md,
+sekce „Dny práce a graf za celou dobu projektu“.
 
-1. Skutečné uložení s ukazatelem prošlo (71cc88e). Zeptat se uživatele, jestli hlášky na stránce viděl(a) správně.
+1. Dny práce a graf od začátku projektu: hotovo a commitnuto, NEPUSHNUTO (čeká na souhlas uživatele).
+   Po pushi: počkat na Action, spustit tools/sync.sh na serveru (první běh stahuje vše, lokálně 275 s,
+   503 dotazů) a ověřit na lukaswana.kolodej.date EmailRator 93 dní.
 2. Editor: zástupce „Editor webu“ na ploše ROG (tools/editor.cmd), port 30020. Běží-li, neukončovat.
-   Po změně tools/vyber.py je nutný restart; vyber.html se čte při každém obnovení stránky.
-3. Commity s předávkou nejsou pushnuté (git status -sb). Odejdou dalším uložením; jiný push jen po schválení.
-4. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) — připomenout.
+3. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) - připomenout.
 ```

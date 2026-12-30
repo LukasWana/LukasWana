@@ -26,6 +26,18 @@ test('graf: sloupek jen za týden s prací, popis pro čtečky', () => {
   assert.match(svg, /aria-label="[^"]*0, 1, 0, 4"/);
 });
 
+test('graf: dlouhá historie se vejde do karty, commity se sečtou po více týdnech', () => {
+  const tydny = new Array(100).fill(1);
+  const svg = p.graf(tydny);
+  assert.strictEqual((svg.match(/<rect/g) || []).length, 20);   // po 5 týdnech
+  assert.match(svg, /width="118"/);
+  assert.match(svg, /aria-label="Commity po 5 týdnech, nejstarší první: 5, 5,/);
+});
+
+test('graf: zbytek po dělení je v nejstarším sloupci, nejnovější je celý', () => {
+  assert.match(p.graf([7].concat(new Array(24).fill(1))), /nejstarší první: 7, 2, 2,/);
+});
+
 test('esc: HTML znaky z popisů', () => {
   assert.strictEqual(p.esc('<a href="x">&'), '&lt;a href=&quot;x&quot;&gt;&amp;');
 });

@@ -18,12 +18,13 @@ from pathlib import Path
 API = "https://api.github.com"
 TYDNU = 12
 HROMADNY_PRAH = 5
-POLE_KARTA = ("nazev", "popis", "jazyk", "posledni", "dni_prace", "tydny", "stitky", "url", "web", "odkazy", "barva")
+OBNOVA_DNI = 7
+POLE_KARTA = ("nazev", "popis", "jazyk", "posledni", "dni_prace", "tydny", "stitky", "url", "web", "odkazy", "barva", "od")
 # Barvy třpytek z původního banneru (docs/plans/2026-10-11-barvy-design.md); RGB je v style.css.
 # Hlavních karet je nejvýš max_aktivnich = 8, takže každá dostane jinou.
 PALETA = ("fialova", "tyrkys", "zlata", "zelena", "malina", "azur", "modra", "purpur")
 POLE_ARCHIV = ("nazev", "jazyk", "posledni", "url")
-POLE_SAMOSTATNE = ("nazev", "popis", "posledni", "dni_prace", "tydny", "aplikace")
+POLE_SAMOSTATNE = ("nazev", "popis", "posledni", "dni_prace", "tydny", "aplikace", "od")
 POLE_APLIKACE = ("nazev", "popis")
 POLE_ODKAZ = ("nazev", "url")
 POLE_STARSI = ("nazev", "popis", "jazyk", "posledni", "url", "web", "odkazy")
@@ -89,6 +90,24 @@ def aktivita(commity, dnes, tydnu=TYDNU):
     return tydny, len(dny), max(dny).isoformat()
 
 
+def historie(commity, dnes):
+    """(tydny, dni_prace, posledni, od) od prvního commitu po tento týden; None = žádný commit."""
+    dny = [dt.date.fromisoformat(commit["datum"][:10]) for commit in commity]
+    dny = [den for den in dny if den <= dnes]
+    if not dny:
+        return None
+    start = pondeli(min(dny))
+    tydny = [0] * ((pondeli(dnes) - start).days // 7 + 1)
+    for den in dny:
+        tydny[(den - start).days // 7] += 1
+    return tydny, len(set(dny)), max(dny).isoformat(), min(dny).isoformat()
+
+
+def vsechny(repo):
+    """Všechny známé commity repa (celá historie)."""
+    return repo.get("commity_vse") or repo["commity_okno"] + repo["commity_hlavni"]
+
+
 def posledni_prace(commity, automaty, hromadne):
     """Datum poslední skutečné práce; když je všechno automat/hromadné, datum nejnovějšího commitu."""
     zdroj = ciste_commity(commity, automaty, hromadne) or commity
@@ -112,7 +131,7 @@ def sestav(repa, nastaveni, skryt, dnes):
     popisy = nastaveni.get("projekty", {})
     skryte = set(nastaveni.get("skryt", [])) | set(skryt)
     repa = [r for r in repa if r["nazev"] not in skryte]
-    hromadne = hromadne_zpravy({r["nazev"]: r["commity_okno"] for r in repa})
+    hromadne = hromadne_zpravy({r["nazev"]: vsechny(r) for r in repa})
 
     # Starší vybrané aplikace (poslední řádek webu): jejich repa do přehledu ani archivu nejdou.
     vyber = nastaveni.get("starsi", [])
@@ -161,11 +180,12 @@ def sestav(repa, nastaveni, skryt, dnes):
             bez_barvy.add(zaklad["nazev"])
         okno = [c for r in clenove for c in ciste_commity(r["commity_okno"], automaty, hromadne)]
         akt = aktivita(okno, dnes)
-        if akt:
-            zaklad["tydny"], zaklad["dni_prace"], zaklad["posledni"] = akt
+        if akt:   # 12 týdnů rozhoduje jen o zařazení, čísla na kartě jsou od začátku
+            prace = ciste_commity([c for r in clenove for c in vsechny(r)], automaty, hromadne)
+            zaklad["tydny"], zaklad["dni_prace"], zaklad["posledni"], zaklad["od"] = historie(prace, dnes)
             aktivni.append(jen_pole(zaklad, POLE_KARTA))
         else:
-            data = [posledni_prace(r["commity_okno"] + r["commity_hlavni"], automaty, hromadne) for r in clenove]
+            data = [posledni_prace(vsechny(r), automaty, hromadne) for r in clenove]
             zaklad["posledni"] = max((d for d in data if d), default=None)
             if zaklad["posledni"]:   # prázdné repo (žádný commit) není projekt
                 neaktivni[klic_karty] = zaklad
@@ -208,7 +228,7 @@ def obarvi(karty, bez_barvy):
 
 def starsi_karta(info, clenove, automaty, hromadne):
     """Starší vybraná aplikace: název a popis z nastavení, jazyk a poslední práce z jejích rep."""
-    data = [posledni_prace(r["commity_okno"] + r["commity_hlavni"], automaty, hromadne) for r in clenove]
+    data = [posledni_prace(vsechny(r), automaty, hromadne) for r in clenove]
     posledni = max((d for d in data if d), default=None)
     if not posledni:
         return None
@@ -230,10 +250,9 @@ def rucni_karta(info, clenove, automaty, hromadne, dnes):
     karta = starsi_karta(info, clenove, automaty, hromadne)
     if not karta:
         return None
-    okno = [c for r in clenove for c in ciste_commity(r["commity_okno"], automaty, hromadne)]
-    akt = aktivita(okno, dnes)
-    if akt:
-        karta["tydny"], karta["dni_prace"], karta["posledni"] = akt
+    cela = historie(ciste_commity([c for r in clenove for c in vsechny(r)], automaty, hromadne), dnes)
+    if cela:
+        karta["tydny"], karta["dni_prace"], karta["posledni"], karta["od"] = cela
     karta["barva"] = info.get("barva")
     return jen_pole(karta, POLE_KARTA)
 
@@ -248,9 +267,10 @@ def box(info, klic_karty, clenove, automaty, hromadne, dnes):
     okno = [c for r in clenove for c in ciste_commity(r["commity_okno"], automaty, hromadne)]
     akt = aktivita(okno, dnes)
     if akt:
-        zaklad["tydny"], zaklad["dni_prace"], zaklad["posledni"] = akt
+        prace = ciste_commity([c for r in clenove for c in vsechny(r)], automaty, hromadne)
+        zaklad["tydny"], zaklad["dni_prace"], zaklad["posledni"], zaklad["od"] = historie(prace, dnes)
     else:
-        data = [posledni_prace(r["commity_okno"] + r["commity_hlavni"], automaty, hromadne) for r in clenove]
+        data = [posledni_prace(vsechny(r), automaty, hromadne) for r in clenove]
         zaklad["posledni"] = max((d for d in data if d), default=None)
     return jen_pole(zaklad, POLE_SAMOSTATNE)
 
@@ -262,10 +282,9 @@ def dalsi_stranka(link):
     return None
 
 
-def api(cesta, token, parametry=None):
-    """GET na GitHub API; seznamy projde přes všechny stránky. Prázdné repo (HTTP 409) = []."""
+def stranky(cesta, token, parametry=None):
+    """GET na GitHub API po stránkách; prázdné repo (HTTP 409) = prázdný seznam."""
     url = API + cesta + ("?" + urllib.parse.urlencode(parametry) if parametry else "")
-    vysledek = []
     while url:
         pozadavek = urllib.request.Request(url, headers={
             "Authorization": "Bearer " + token,
@@ -279,12 +298,20 @@ def api(cesta, token, parametry=None):
                 odkaz = odpoved.headers.get("Link", "")
         except urllib.error.HTTPError as chyba:
             if chyba.code == 409:
-                return []
+                yield []
+                return
             raise
+        yield data
+        url = dalsi_stranka(odkaz)
+
+
+def api(cesta, token, parametry=None):
+    """Seznam ze všech stránek; odpověď, která seznam není, vrátí tak, jak je."""
+    vysledek = []
+    for data in stranky(cesta, token, parametry):
         if not isinstance(data, list):
             return data
         vysledek += data
-        url = dalsi_stranka(odkaz)
     return vysledek
 
 
@@ -293,27 +320,77 @@ def commit_z_api(c):
     return {"sha": c["sha"], "datum": autor["date"], "autor": autor["name"], "zprava": c["commit"]["message"]}
 
 
-def stahni(token, dnes):
-    """Vlastní repa bez forků; u rep s pushem v okně commity ze všech větví, jinak 30 z hlavní větve."""
-    od = zacatek_okna(dnes)
+def ulozit_commity(commity, seznam):
+    """Přidá commity z API do slovníku {sha: [datum, autor, první řádka]}; True = nic nového."""
+    zname = True
+    for c in map(commit_z_api, seznam):
+        zname = zname and c["sha"] in commity
+        commity[c["sha"]] = [c["datum"], c["autor"], prvni_radka(c["zprava"])]
+    return zname
+
+
+def historie_repa(r, token, stary, dnes):
+    """Záznam o celé historii repa. stary = minulý záznam: bez pushe se API vůbec nevolá, po pushi se
+    dotáhnou jen změněné větve. Jednou za OBNOVA_DNI se stáhne znovu (přepsaná historie by se počítala dvakrát)."""
+    if stary and (dnes - dt.date.fromisoformat(stary["plne"])).days >= OBNOVA_DNI:
+        stary = None
+    if stary and stary["pushed"] == r["pushed_at"]:
+        return stary
+    cesta = "/repos/" + r["full_name"]
+    commity = dict(stary["commity"]) if stary else {}
+    hlavy = dict(stary["hlavy"]) if stary else {}
+    vetve = {v["name"]: v["commit"]["sha"] for v in api(cesta + "/branches", token, {"per_page": 100})}
+    vychozi = r["default_branch"]
+    # výchozí větev první: ostatní se pak ptají jen na to, co mají navíc
+    for vetev in sorted(vetve, key=lambda v: v != vychozi):
+        hlava = vetve[vetev]
+        if hlavy.get(vetev) == hlava or hlava in commity:
+            continue
+        if vetev != vychozi and vychozi in vetve:
+            try:
+                for stranka in stranky(cesta + "/compare/" + vetve[vychozi] + "..." + hlava, token, {"per_page": 100}):
+                    ulozit_commity(commity, stranka["commits"])
+                continue
+            except urllib.error.HTTPError as chyba:
+                if chyba.code != 404:   # 404 = větev bez společného předka, stáhne se celá
+                    raise
+        for stranka in stranky(cesta + "/commits", token, {"sha": hlava, "per_page": 100}):
+            if ulozit_commity(commity, stranka) and stary:
+                break
+    return {"pushed": r["pushed_at"], "plne": stary["plne"] if stary else dnes.isoformat(),
+            "hlavy": vetve, "commity": commity}
+
+
+def stahni(token, dnes, ulozene=None):
+    """Vlastní repa bez forků s celou historií. ulozene = {repo: záznam}, přepíše se na aktuální stav."""
+    ulozene = {} if ulozene is None else ulozene
+    od = zacatek_okna(dnes).isoformat()
     repa = []
     for r in api("/user/repos", token, {"affiliation": "owner", "per_page": 100}):
         if r["fork"]:
             continue
-        cesta = "/repos/" + r["full_name"]
-        okno = []
-        if r["pushed_at"] and r["pushed_at"][:10] >= od.isoformat():
-            for vetev in api(cesta + "/branches", token, {"per_page": 100}):
-                okno += api(cesta + "/commits", token,
-                            {"sha": vetev["name"], "since": od.isoformat() + "T00:00:00Z", "per_page": 100})
-        hlavni = [] if okno else api(cesta + "/commits", token, {"per_page": 30})
+        zaznam = historie_repa(r, token, ulozene.get(r["full_name"]), dnes) if r["pushed_at"] else None
+        if zaznam:
+            ulozene[r["full_name"]] = zaznam
+        commity = [{"sha": sha, "datum": d, "autor": a, "zprava": z}
+                   for sha, (d, a, z) in (zaznam["commity"].items() if zaznam else ())]
+        commity.sort(key=lambda c: c["datum"], reverse=True)
         repa.append({
             "nazev": r["name"], "soukrome": r["private"], "jazyk": r["language"] or "",
-            "url": r["html_url"],
-            "commity_okno": [commit_z_api(c) for c in okno],
-            "commity_hlavni": [commit_z_api(c) for c in hlavni],
+            "url": r["html_url"], "commity_vse": commity,
+            "commity_okno": [c for c in commity if c["datum"][:10] >= od], "commity_hlavni": [],
         })
     return repa
+
+
+def zapis_historii(cesta, ulozene):
+    """Soukromá data (zprávy commitů): jen pro vlastníka, nikdy do repa web."""
+    cesta = Path(cesta)
+    cesta.parent.mkdir(parents=True, exist_ok=True)
+    novy = cesta.with_suffix(".tmp")
+    novy.touch(mode=0o600)
+    novy.write_text(json.dumps(ulozene, ensure_ascii=False), encoding="utf-8")
+    os.replace(novy, cesta)
 
 
 def nacti_skryt(cesta):
@@ -351,6 +428,7 @@ def main(argv=None):
     parser.add_argument("--nanecisto", action="store_true", help="jen vypsat JSON, nic nezapisovat")
     parser.add_argument("--token-soubor", help="soubor s tokenem (jinak proměnná GITHUB_TOKEN)")
     parser.add_argument("--skryt-soubor", help="repa ke skrytí, jedno na řádek (# = komentář)")
+    parser.add_argument("--historie", help="soubor s uloženou historií commitů (bez něj se stáhne vše)")
     parser.add_argument("--vystup", default=str(VYSTUP), help="kam zapsat JSON (sync.sh: klon repa web)")
     a = parser.parse_args(argv)
     if a.token_soubor:
@@ -362,7 +440,11 @@ def main(argv=None):
     nastaveni = json.loads(NASTAVENI.read_text(encoding="utf-8"))
     ted = dt.datetime.now(dt.timezone.utc)
     dnes = ted.date()
-    data = sestav(stahni(token, dnes), nastaveni, nacti_skryt(a.skryt_soubor), dnes)
+    ulozene = (nacti_stara(a.historie) if a.historie else None) or {}
+    repa = stahni(token, dnes, ulozene)
+    if a.historie:
+        zapis_historii(a.historie, ulozene)
+    data = sestav(repa, nastaveni, nacti_skryt(a.skryt_soubor), dnes)
     # čas poslední změny dat (razitko): bez změny dat nejvýš 1 commit denně; na webu „Aktualizováno … v HH:MM“
     data["aktualizovano"] = razitko(nacti_stara(a.vystup), data, ted)
     # chr(10) a newline="": LF i na Windows a v kódu žádné zpětné lomítko (Git Bash)

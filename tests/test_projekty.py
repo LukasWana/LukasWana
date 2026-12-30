@@ -328,6 +328,99 @@ class Razitko(unittest.TestCase):
         self.assertEqual(p.razitko(stara, {"a": 1}, self.TED), "2026-10-11T12:17Z")
 
 
+class Stahovani(unittest.TestCase):
+    """Celá historie se ukládá; nezměněné repo API nezatíží, změněné se jen dotáhne."""
+
+    def setUp(self):
+        self.dotazy = []
+        self.bez_predka = False
+        self.puvodni = p.stranky
+        p.stranky = self.stranky
+        self.stranky_main = [[self.z_api("b", "2026-10-09"), self.z_api("a", "2025-01-01")]]
+        self.vetve = [{"name": "main", "commit": {"sha": "b"}}, {"name": "x", "commit": {"sha": "v"}}]
+
+    def tearDown(self):
+        p.stranky = self.puvodni
+
+    @staticmethod
+    def z_api(sha, datum):
+        return {"sha": sha, "commit": {"author": {"date": datum + "T10:00:00Z", "name": "q"}, "message": "m" + chr(10) + "telo"}}
+
+    def stranky(self, cesta, token, parametry=None):
+        self.dotazy.append(cesta.split("/repos/o/r/")[-1])
+        if cesta.endswith("/branches"):
+            yield self.vetve
+        elif "/compare/" in cesta:
+            if self.bez_predka:
+                raise p.urllib.error.HTTPError(cesta, 404, "No common ancestor", {}, None)
+            yield {"commits": [self.z_api("v", "2025-06-01")]}
+        else:
+            yield from self.stranky_main
+
+    R = {"full_name": "o/r", "default_branch": "main", "pushed_at": "2026-10-09T10:00:00Z"}
+
+    def test_vychozi_vetev_cela_a_z_ostatnich_jen_navic(self):
+        zaznam = p.historie_repa(self.R, "t", None, DNES)
+        self.assertEqual(sorted(zaznam["commity"]), ["a", "b", "v"])
+        self.assertEqual(zaznam["commity"]["a"], ["2025-01-01T10:00:00Z", "q", "m"])
+
+    def test_vetev_bez_spolecneho_predka_se_stahne_cela(self):
+        self.bez_predka = True
+        zaznam = p.historie_repa(self.R, "t", None, DNES)
+        self.assertEqual(sorted(zaznam["commity"]), ["a", "b"])
+        self.assertEqual(self.dotazy[-1], "commits")
+
+    def test_beze_zmeny_zadny_dotaz(self):
+        zaznam = p.historie_repa(self.R, "t", None, DNES)
+        self.dotazy.clear()
+        self.assertEqual(p.historie_repa(self.R, "t", zaznam, DNES), zaznam)
+        self.assertEqual(self.dotazy, [])
+
+    def test_po_pushi_jen_zmenena_vetev_a_po_znamou_stranku(self):
+        zaznam = p.historie_repa(self.R, "t", None, DNES)
+        self.dotazy.clear()
+        self.vetve[0]["commit"]["sha"] = "n"
+        self.stranky_main = [[self.z_api("n", "2026-10-10")], [self.z_api("b", "2026-10-09")], AssertionError]
+        novy = p.historie_repa(dict(self.R, pushed_at="2026-10-10T10:00:00Z"), "t", zaznam, DNES)
+        self.assertEqual(sorted(novy["commity"]), ["a", "b", "n", "v"])
+        self.assertEqual(self.dotazy, ["branches", "commits"])
+
+    def test_po_tydnu_cela_znovu_bez_prepsanych_commitu(self):
+        zaznam = p.historie_repa(self.R, "t", None, DNES)
+        zaznam["commity"]["prepsany"] = ["2025-01-01T10:00:00Z", "q", "m"]
+        novy = p.historie_repa(self.R, "t", zaznam, DNES + dt.timedelta(days=7))
+        self.assertNotIn("prepsany", novy["commity"])
+
+
+class CelaHistorie(unittest.TestCase):
+    """Pokyn uživatele 2026-12-30: dny práce i graf od začátku projektu, ne za 12 týdnů."""
+
+    def test_historie_od_prvniho_tydne_po_dnesek(self):
+        tydny, dni, posledni, od = p.historie([c("a", "2025-01-01"), c("b", "2026-10-09"), c("d", "2026-10-09")], DNES)
+        self.assertEqual((od, dni, posledni), ("2025-01-01", 2, "2026-10-09"))
+        self.assertEqual(len(tydny), 93)   # 30. 12. 2024 až 5. 10. 2026
+        self.assertEqual((tydny[0], tydny[-1], sum(tydny)), (1, 2, 3))
+
+    def test_karta_z_vyberu_pocita_vsechna_repa_od_zacatku(self):
+        a = repo("A", okno=[c("n", "2026-10-09")])
+        a["commity_vse"] = [c("s", "2025-02-03"), c("n", "2026-10-09")]
+        b = repo("B")
+        b["commity_vse"] = [c("t", "2025-02-03"), c("u", "2025-03-04"), c("n", "2026-10-09")]
+        d = p.sestav([a, b], {"na_cem_pracuju": [{"nazev": "K", "repa": ["A", "B"]}]}, set(), DNES)
+        karta = d["aktivni"][0]
+        self.assertEqual((karta["dni_prace"], karta["od"]), (3, "2025-02-03"))
+        self.assertEqual(sum(karta["tydny"]), 4)   # stejný commit ve dvou repech jen jednou
+
+    def test_hromadne_commity_se_vyradi_i_ve_stare_historii(self):
+        repa = []
+        for i in range(5):
+            r = repo(f"r{i}")
+            r["commity_vse"] = [c(f"h{i}", "2025-01-06", zprava="pravidla"), c(f"p{i}", "2025-02-03", zprava=f"x{i}")]
+            repa.append(r)
+        d = p.sestav(repa, {"na_cem_pracuju": [{"nazev": "K", "repa": ["r0"]}]}, set(), DNES)
+        self.assertEqual(d["aktivni"][0]["od"], "2025-02-03")
+
+
 class RucniVyber(unittest.TestCase):
     NAST = {"na_cem_pracuju": [
         {"nazev": "Stary", "popis": "s", "repa": ["stary"]},
