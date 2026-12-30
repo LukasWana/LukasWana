@@ -86,9 +86,8 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
 Projekt LukasWana, c:/work/projects/LukasWana (větev main). Plán: docs/plans/2026-12-29-vyber-design.md,
 sekce „Dny práce a graf za celou dobu projektu“.
 
-1. Dny práce a graf od začátku projektu: hotovo a commitnuto, NEPUSHNUTO (čeká na souhlas uživatele).
-   Po pushi: počkat na Action, spustit tools/sync.sh na serveru (první běh stahuje vše, lokálně 275 s,
-   503 dotazů) a ověřit na lukaswana.kolodej.date EmailRator 93 dní.
+1. Dny práce a graf od začátku projektu: nasazeno 30. 12. (1707c2f), na webu EmailRator 93 dní.
+   Opakování dotazů při výpadku GitHubu je commitnuté, pushnout jen se souhlasem uživatele.
 2. Editor: zástupce „Editor webu“ na ploše ROG (tools/editor.cmd), port 30020. Běží-li, neukončovat.
 3. Token pro hodinový sync platí do 8. 1. 2027 (paměť web-nasazeni.md) - připomenout.
 ```
