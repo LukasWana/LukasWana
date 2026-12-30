@@ -70,6 +70,9 @@ Stránka v projektu se seznamem repozitářů, ze kterého se vybírá obsah tř
   serverem. ~~Skutečné uložení s novým ukazatelem zatím neproběhlo.~~ Proběhlo 29. 12. (commit 71cc88e): Action
   success, přepočet 20:51:17 až 20:57:40, `GET /stav` potom bez chyby. Vzhled hlášek u uživatele neověřen.
 
+- 30. 12.: repo uvedené v `skryt.txt` na serveru se nezapočítá, ani když je spojené do karty. `Prelude` a `preludecrm`
+  ze souboru odebrány (pokyn uživatele, záloha `skryt.txt.bak`); po přepočtu má EmailRator na webu 72 dní místo 69.
+
 ## Předávka
 
 ```
