@@ -7,9 +7,11 @@ nikdy obsah repozitářů. Návrh: docs/plans/2026-10-10-projekty-design.md
 import argparse
 import collections
 import datetime as dt
+import http.client
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -19,6 +21,7 @@ API = "https://api.github.com"
 TYDNU = 12
 HROMADNY_PRAH = 5
 OBNOVA_DNI = 7
+POKUSU = 4
 POLE_KARTA = ("nazev", "popis", "jazyk", "posledni", "dni_prace", "tydny", "stitky", "url", "web", "odkazy", "barva", "od")
 # Barvy třpytek z původního banneru (docs/plans/2026-10-11-barvy-design.md); RGB je v style.css.
 # Hlavních karet je nejvýš max_aktivnich = 8, takže každá dostane jinou.
@@ -282,6 +285,19 @@ def dalsi_stranka(link):
     return None
 
 
+def nacti_odpoved(pozadavek):
+    """(data, hlavička Link); zavřené spojení, DNS, timeout a chyby serveru 5xx zkusí znovu."""
+    for pokus in range(1, POKUSU + 1):
+        try:
+            with urllib.request.urlopen(pozadavek, timeout=30) as odpoved:
+                return json.load(odpoved), odpoved.headers.get("Link", "")
+        except (OSError, http.client.HTTPException) as chyba:
+            trvala = isinstance(chyba, urllib.error.HTTPError) and chyba.code < 500
+            if trvala or pokus == POKUSU:
+                raise
+            time.sleep(5 * pokus)
+
+
 def stranky(cesta, token, parametry=None):
     """GET na GitHub API po stránkách; prázdné repo (HTTP 409) = prázdný seznam."""
     url = API + cesta + ("?" + urllib.parse.urlencode(parametry) if parametry else "")
@@ -293,9 +309,7 @@ def stranky(cesta, token, parametry=None):
             "User-Agent": "lukaswana-web-projekty",
         })
         try:
-            with urllib.request.urlopen(pozadavek, timeout=30) as odpoved:
-                data = json.load(odpoved)
-                odkaz = odpoved.headers.get("Link", "")
+            data, odkaz = nacti_odpoved(pozadavek)
         except urllib.error.HTTPError as chyba:
             if chyba.code == 409:
                 yield []

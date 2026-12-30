@@ -1,7 +1,9 @@
 import datetime as dt
+import io
 import json
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
@@ -390,6 +392,33 @@ class Stahovani(unittest.TestCase):
         zaznam["commity"]["prepsany"] = ["2025-01-01T10:00:00Z", "q", "m"]
         novy = p.historie_repa(self.R, "t", zaznam, DNES + dt.timedelta(days=7))
         self.assertNotIn("prepsany", novy["commity"])
+
+
+class Vypadky(unittest.TestCase):
+    """První běh má stovky dotazů: jedno zavřené spojení nesmí shodit celý přepočet."""
+
+    def volej(self, chyby):
+        odpoved = mock.MagicMock()
+        odpoved.__enter__.return_value = io.BytesIO(b"[1]")
+        odpoved.__enter__.return_value.headers = {}
+        with mock.patch.object(p.urllib.request, "urlopen", side_effect=chyby + [odpoved]) as otevri, \
+                mock.patch.object(p.time, "sleep"):
+            return p.api("/x", "t"), otevri.call_count
+
+    def http(self, kod):
+        return p.urllib.error.HTTPError("u", kod, "x", {}, None)
+
+    def test_docasna_chyba_se_zopakuje(self):
+        chyby = [p.http.client.RemoteDisconnected("x"), p.urllib.error.URLError("dns"), self.http(502)]
+        self.assertEqual(self.volej(chyby), ([1], 4))
+
+    def test_trvala_chyba_se_neopakuje(self):
+        with self.assertRaises(p.urllib.error.HTTPError):
+            self.volej([self.http(401)])
+
+    def test_po_ctvrtem_pokusu_konec(self):
+        with self.assertRaises(ConnectionError):
+            self.volej([ConnectionError("x")] * 4)
 
 
 class CelaHistorie(unittest.TestCase):
